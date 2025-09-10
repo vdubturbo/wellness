@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Menu, X, Sparkles } from 'lucide-react';
+import UserMenu from './UserMenu';
 
 const Header: React.FC = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -57,36 +58,41 @@ const Header: React.FC = () => {
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center space-x-12">
-            {navigation.map((item, index) => (
-              <Link
-                key={item.name}
-                to={item.href}
-                className={`
-                  relative text-base font-medium transition-all duration-300 group
-                  tracking-wide hover:-translate-y-0.5
-                  ${location.pathname === item.href
-                    ? 'text-emerald' 
-                    : 'text-charcoal hover:text-emerald'
-                  }
-                `}
-                style={{ animationDelay: `${index * 100}ms` }}
-              >
-                {item.name}
-                {/* Elegant underline */}
-                <div className={`
-                  absolute -bottom-2 left-0 right-0 h-0.5 rounded-full transition-all duration-300
-                  ${location.pathname === item.href
-                    ? 'bg-emerald scale-x-100' 
-                    : 'bg-gold-accent scale-x-0 group-hover:scale-x-100'
-                  }
-                `}></div>
-                
-                {/* Subtle hover glow */}
-                <div className="absolute inset-0 rounded-lg bg-emerald/5 scale-0 group-hover:scale-100 transition-transform duration-300 -z-10"></div>
-              </Link>
-            ))}
-          </nav>
+          <div className="hidden md:flex items-center space-x-8">
+            <nav className="flex items-center space-x-12">
+              {navigation.map((item, index) => (
+                <Link
+                  key={item.name}
+                  to={item.href}
+                  className={`
+                    relative text-base font-medium transition-all duration-300 group
+                    tracking-wide hover:-translate-y-0.5
+                    ${location.pathname === item.href
+                      ? 'text-emerald' 
+                      : 'text-charcoal hover:text-emerald'
+                    }
+                  `}
+                  style={{ animationDelay: `${index * 100}ms` }}
+                >
+                  {item.name}
+                  {/* Elegant underline */}
+                  <div className={`
+                    absolute -bottom-2 left-0 right-0 h-0.5 rounded-full transition-all duration-300
+                    ${location.pathname === item.href
+                      ? 'bg-emerald scale-x-100' 
+                      : 'bg-gold-accent scale-x-0 group-hover:scale-x-100'
+                    }
+                  `}></div>
+                  
+                  {/* Subtle hover glow */}
+                  <div className="absolute inset-0 rounded-lg bg-emerald/5 scale-0 group-hover:scale-100 transition-transform duration-300 -z-10"></div>
+                </Link>
+              ))}
+            </nav>
+
+            {/* User Menu */}
+            <UserMenu />
+          </div>
 
           {/* Mobile menu button */}
           <button

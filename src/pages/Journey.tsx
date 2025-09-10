@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import { Filter } from 'lucide-react';
 import ModuleCard from '../components/ModuleCard';
+import DimensionsModal from '../components/DimensionsModal';
 import { modules } from '../utils/mockData';
 import { Module } from '../types';
 
 const Journey: React.FC = () => {
   const [filter, setFilter] = useState<string>('all');
   const [filteredModules, setFilteredModules] = useState<Module[]>(modules);
+  const [isDimensionsModalOpen, setIsDimensionsModalOpen] = useState(false);
 
   const categories = [
     { key: 'all', label: 'All Modules' },
@@ -26,6 +28,12 @@ const Journey: React.FC = () => {
   };
 
   const handleModuleClick = (module: Module) => {
+    // Check if it's the "Dimensions of Life" module
+    if (module.title === 'Dimensions of Life') {
+      setIsDimensionsModalOpen(true);
+      return;
+    }
+    
     console.log('Opening module:', module.title);
     // In a real app, this would navigate to the module details
   };
@@ -130,6 +138,12 @@ const Journey: React.FC = () => {
           )}
         </div>
       </section>
+
+      {/* Dimensions Modal */}
+      <DimensionsModal
+        isOpen={isDimensionsModalOpen}
+        onClose={() => setIsDimensionsModalOpen(false)}
+      />
     </div>
   );
 };
