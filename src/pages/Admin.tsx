@@ -2,18 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { Users, MessageSquare, Save, Edit, Trash2, Plus, Search } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { LuxuryCardBackground } from '../components/DecorativeElements';
-import { supabase } from '../lib/supabase';
+import { supabase, PromptTemplate } from '../lib/supabase';
+import { PromptService } from '../services/promptService';
 
-interface PromptTemplate {
-  id: string;
-  name: string;
-  description: string;
-  category: 'modules' | 'dimensions' | 'analysis' | 'general';
-  prompt_text: string;
-  created_at: string;
-  updated_at: string;
-  created_by: string;
-}
 
 interface User {
   id: string;
@@ -86,56 +77,52 @@ const Admin: React.FC = () => {
   };
 
   const loadPrompts = async () => {
-    // This would require a prompts table in Supabase
-    // For now, we'll create some mock data
-    const mockPrompts: PromptTemplate[] = [
-      {
-        id: '1',
-        name: 'Dimensions of Life Analysis',
-        description: 'Prompt for analyzing user responses in the Dimensions of Life module',
-        category: 'dimensions',
-        prompt_text: 'Analyze the user\'s responses to the dimensions of life assessment. Focus on identifying patterns, strengths, and areas for growth.',
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-        created_by: user?.id || ''
-      },
-      {
-        id: '2',
-        name: 'Module Analysis',
-        description: 'Generic analysis prompt for coaching modules',
-        category: 'modules',
-        prompt_text: 'Provide coaching insights based on the user\'s progress and responses in this module.',
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-        created_by: user?.id || ''
-      }
-    ];
-
-    setPrompts(mockPrompts);
+    try {
+      const prompts = await PromptService.getAllPrompts();
+      setPrompts(prompts);
+    } catch (error) {
+      console.error('Error loading prompts:', error);
+      setError('Failed to load prompts. Please try again.');
+    }
   };
 
   const handleSavePrompt = async (prompt: Omit<PromptTemplate, 'id' | 'created_at' | 'updated_at' | 'created_by'>) => {
-    // In a real implementation, this would save to the database
-    const newPrompt: PromptTemplate = {
-      ...prompt,
-      id: Date.now().toString(),
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-      created_by: user?.id || ''
-    };
-
-    setPrompts(prev => [...prev, newPrompt]);
-    setShowNewPromptForm(false);
+    try {
+      const newPrompt = await PromptService.createPrompt({
+        ...prompt,
+        created_by: user?.id || ''
+      });
+      setPrompts(prev => [...prev, newPrompt]);
+      setShowNewPromptForm(false);
+      setError(null);
+    } catch (error) {
+      console.error('Error saving prompt:', error);
+      setError('Failed to save prompt. Please try again.');
+    }
   };
 
   const handleUpdatePrompt = async (id: string, updates: Partial<PromptTemplate>) => {
-    setPrompts(prev => prev.map(p => p.id === id ? { ...p, ...updates, updated_at: new Date().toISOString() } : p));
-    setEditingPrompt(null);
+    try {
+      const updatedPrompt = await PromptService.updatePrompt(id, updates);
+      setPrompts(prev => prev.map(p => p.id === id ? updatedPrompt : p));
+      setEditingPrompt(null);
+      setError(null);
+    } catch (error) {
+      console.error('Error updating prompt:', error);
+      setError('Failed to update prompt. Please try again.');
+    }
   };
 
   const handleDeletePrompt = async (id: string) => {
     if (window.confirm('Are you sure you want to delete this prompt?')) {
-      setPrompts(prev => prev.filter(p => p.id !== id));
+      try {
+        await PromptService.deletePrompt(id);
+        setPrompts(prev => prev.filter(p => p.id !== id));
+        setError(null);
+      } catch (error) {
+        console.error('Error deleting prompt:', error);
+        setError('Failed to delete prompt. Please try again.');
+      }
     }
   };
 

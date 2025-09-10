@@ -110,12 +110,24 @@ export interface Profile {
   is_admin?: boolean;
 }
 
+export interface Module {
+  id: string;
+  title: string;
+  description: string;
+  category: 'self' | 'life' | 'career' | 'tools';
+  order_position: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface PromptTemplate {
   id: string;
   name: string;
   description: string;
   category: 'modules' | 'dimensions' | 'analysis' | 'general';
   prompt_text: string;
+  module_id?: string; // Links to specific module
   created_at: string;
   updated_at: string;
   created_by: string;

@@ -434,14 +434,15 @@ const DimensionsModal: React.FC<DimensionsModalProps> = ({ isOpen, onClose, onAn
                         <button
                           onClick={() => {
                             const analysisData = {
-                              dimensions: dimensions.map(d => ({
+                              dimensions: dimensions.map((d, index) => ({
                                 id: d.id,
                                 title: d.title,
                                 description: d.description,
                                 text_field_2: d.text_field_2 || '',
-                                order_position: d.order_position
+                                order_position: index + 1
                               }))
                             };
+                            console.log('Dimensions analysis data:', analysisData);
                             onAnalysis(analysisData);
                           }}
                           className="flex items-center space-x-2 px-6 py-3 bg-emerald/10 text-emerald border border-emerald/30 rounded-xl hover:bg-emerald/20 transition-all duration-200"

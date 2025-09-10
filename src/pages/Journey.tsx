@@ -1,16 +1,20 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Filter } from 'lucide-react';
 import ModuleCard from '../components/ModuleCard';
 import DimensionsModal from '../components/DimensionsModal';
 import AnalysisModal from '../components/AnalysisModal';
-import { modules } from '../utils/mockData';
-import { Module } from '../types';
+import { Module } from '../lib/supabase';
+import { ModulesService } from '../services/modulesService';
 import { useAuth } from '../contexts/AuthContext';
+import { DimensionsService } from '../services/dimensionsService';
 
 const Journey: React.FC = () => {
   const { user } = useAuth();
   const [filter, setFilter] = useState<string>('all');
-  const [filteredModules, setFilteredModules] = useState<Module[]>(modules);
+  const [modules, setModules] = useState<Module[]>([]);
+  const [filteredModules, setFilteredModules] = useState<Module[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [isDimensionsModalOpen, setIsDimensionsModalOpen] = useState(false);
   const [analysisModal, setAnalysisModal] = useState<{
     isOpen: boolean;
@@ -32,7 +36,31 @@ const Journey: React.FC = () => {
     { key: 'tools', label: 'Practical Tools' }
   ];
 
+  // Load modules from database on component mount
+  useEffect(() => {
+    loadModules();
+  }, []);
+
+  const loadModules = async () => {
+    console.log('Journey: Loading modules from database');
+    setLoading(true);
+    setError(null);
+
+    try {
+      const modulesList = await ModulesService.getAllModules();
+      console.log(`Journey: Loaded ${modulesList.length} modules`);
+      setModules(modulesList);
+      setFilteredModules(modulesList);
+    } catch (err) {
+      console.error('Journey: Error loading modules:', err);
+      setError('Failed to load modules. Please refresh the page.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleFilterChange = (categoryKey: string) => {
+    console.log(`Journey: Filtering modules by category: ${categoryKey}`);
     setFilter(categoryKey);
     if (categoryKey === 'all') {
       setFilteredModules(modules);
@@ -42,18 +70,54 @@ const Journey: React.FC = () => {
   };
 
   const handleModuleClick = (module: Module) => {
+    console.log(`Journey: Module clicked: ${module.title} (ID: ${module.id})`);
+    
     // Check if it's the "Dimensions of Life" module
     if (module.title === 'Dimensions of Life') {
+      console.log('Journey: Opening Dimensions of Life modal');
       setIsDimensionsModalOpen(true);
       return;
     }
     
-    console.log('Opening module:', module.title);
+    console.log('Journey: Module navigation not yet implemented for:', module.title);
     // In a real app, this would navigate to the module details
   };
 
-  const handleAnalysis = (module: Module) => {
-    console.log('Starting analysis for:', module.title);
+  const handleAnalysis = async (module: Module) => {
+    console.log(`Journey: Starting analysis for module: ${module.title} (ID: ${module.id})`);
+    
+    // Special handling for Dimensions of Life module
+    if (module.title === 'Dimensions of Life') {
+      console.log('Journey: Processing Dimensions of Life analysis');
+      try {
+        // Get the user's dimension data
+        const dimensionsData = await getDimensionsData();
+        console.log('Journey: Fetched dimensions data for analysis:', {
+          dimensionCount: dimensionsData?.dimensions?.length || 0,
+          hasData: !!dimensionsData
+        });
+        
+        setAnalysisModal({
+          isOpen: true,
+          module: module,
+          moduleType: 'dimensions',
+          userData: dimensionsData
+        });
+      } catch (error) {
+        console.error('Journey: Failed to fetch dimensions data:', error);
+        // Fallback to generic module data
+        setAnalysisModal({
+          isOpen: true,
+          module: module,
+          moduleType: 'modules',
+          userData: getModuleUserData(module)
+        });
+      }
+      return;
+    }
+    
+    // For other modules, use generic module data
+    console.log(`Journey: Using generic module data for: ${module.title}`);
     setAnalysisModal({
       isOpen: true,
       module: module,
@@ -62,16 +126,38 @@ const Journey: React.FC = () => {
     });
   };
 
-  const handleDimensionsAnalysis = (dimensionsData: any) => {
-    console.log('Starting dimensions analysis with data:', dimensionsData);
-    // Create a mock module for dimensions analysis
-    const dimensionsModule: Module = {
-      id: 'dimensions-of-life',
-      title: 'Dimensions of Life',
-      description: 'Life balance and priority assessment',
-      category: 'self',
-      progress: 100
-    };
+  const handleDimensionsAnalysis = async (dimensionsData: any) => {
+    console.log('Journey: Starting dimensions analysis with data:', dimensionsData);
+    
+    // Find the actual Dimensions of Life module from database
+    let dimensionsModule: Module | null = modules.find(m => m.title === 'Dimensions of Life') || null;
+    
+    // If not found in current modules, try to fetch it directly
+    if (!dimensionsModule) {
+      console.log('Journey: Dimensions module not found in current list, fetching directly');
+      try {
+        dimensionsModule = await ModulesService.getModuleByTitle('Dimensions of Life');
+      } catch (error) {
+        console.error('Journey: Failed to fetch Dimensions of Life module:', error);
+      }
+    }
+    
+    // If still not found, create a fallback (shouldn't happen if database is properly set up)
+    if (!dimensionsModule) {
+      console.warn('Journey: Creating fallback module for Dimensions of Life');
+      dimensionsModule = {
+        id: '01000000-0000-0000-0000-000000000002', // Use the expected ID from our migration
+        title: 'Dimensions of Life',
+        description: 'Life balance and priority assessment',
+        category: 'life',
+        order_position: 2,
+        is_active: true,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      };
+    }
+    
+    console.log(`Journey: Using module for dimensions analysis: ${dimensionsModule.title} (ID: ${dimensionsModule.id})`);
     
     setAnalysisModal({
       isOpen: true,
@@ -96,11 +182,31 @@ const Journey: React.FC = () => {
   const getModuleUserData = (module: Module) => {
     // For general modules, return basic module data
     return {
-      progress: module.progress,
+      progress: 0, // Default progress since new modules don't have progress tracking yet
       category: module.category,
       description: module.description,
       responses: [], // This would be populated from user's actual responses
       notes: '' // This would be populated from user's notes
+    };
+  };
+
+  const getDimensionsData = async () => {
+    if (!user) {
+      throw new Error('User not authenticated');
+    }
+
+    // Fetch user's dimension preferences
+    const userDimensions = await DimensionsService.getUserDimensions(user.id);
+    
+    // Format the data for analysis
+    return {
+      dimensions: userDimensions.map((dimension, index) => ({
+        id: dimension.id,
+        title: dimension.title,
+        description: dimension.description,
+        text_field_2: dimension.text_field_2 || '',
+        order_position: index + 1
+      }))
     };
   };
 
@@ -150,27 +256,56 @@ const Journey: React.FC = () => {
       {/* Modules Grid */}
       <section className="py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {filteredModules.map((module, index) => {
-              const variants = ['default', 'warm', 'sage'];
-              const variant = variants[index % 3] as 'default' | 'warm' | 'sage';
-              
-              return (
-                <ModuleCard
-                  key={module.id}
-                  module={module}
-                  onClick={() => handleModuleClick(module)}
-                  onAnalysis={() => handleAnalysis(module)}
-                  variant={variant}
-                />
-              );
-            })}
-          </div>
-          
-          {filteredModules.length === 0 && (
-            <div className="text-center py-12">
-              <p className="text-stone-500 text-lg">No modules found for this category.</p>
+          {/* Loading State */}
+          {loading && (
+            <div className="flex items-center justify-center py-12">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald"></div>
+              <span className="ml-3 text-charcoal/70">Loading modules...</span>
             </div>
+          )}
+
+          {/* Error State */}
+          {error && (
+            <div className="text-center py-12">
+              <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-xl max-w-md mx-auto">
+                <p className="text-red-700 font-medium mb-2">Error Loading Modules</p>
+                <p className="text-red-600 text-sm">{error}</p>
+              </div>
+              <button
+                onClick={loadModules}
+                className="px-6 py-3 bg-emerald-gradient text-warm-white rounded-xl shadow-emerald hover:shadow-luxury-lg transition-all duration-300"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
+          {/* Modules Grid */}
+          {!loading && !error && (
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                {filteredModules.map((module, index) => {
+                  const variants = ['default', 'warm', 'sage'];
+                  const variant = variants[index % 3] as 'default' | 'warm' | 'sage';
+                  
+                  return (
+                    <ModuleCard
+                      key={module.id}
+                      module={module}
+                      onClick={() => handleModuleClick(module)}
+                      onAnalysis={() => handleAnalysis(module)}
+                      variant={variant}
+                    />
+                  );
+                })}
+              </div>
+              
+              {filteredModules.length === 0 && modules.length > 0 && (
+                <div className="text-center py-12">
+                  <p className="text-stone-500 text-lg">No modules found for this category.</p>
+                </div>
+              )}
+            </>
           )}
         </div>
       </section>
@@ -188,6 +323,7 @@ const Journey: React.FC = () => {
           isOpen={analysisModal.isOpen}
           onClose={closeAnalysisModal}
           moduleTitle={analysisModal.module.title}
+          moduleId={analysisModal.module.id}
           moduleType={analysisModal.moduleType}
           userData={analysisModal.userData}
           userId={user?.id || 'anonymous'}

@@ -7,6 +7,7 @@ interface AnalysisModalProps {
   isOpen: boolean;
   onClose: () => void;
   moduleTitle: string;
+  moduleId?: string; // Add module ID for precise prompt matching
   moduleType: 'dimensions' | 'modules' | 'general';
   userData: any;
   userId: string;
@@ -16,6 +17,7 @@ const AnalysisModal: React.FC<AnalysisModalProps> = ({
   isOpen,
   onClose,
   moduleTitle,
+  moduleId,
   moduleType,
   userData,
   userId
@@ -28,37 +30,52 @@ const AnalysisModal: React.FC<AnalysisModalProps> = ({
   // Reset state when modal opens
   useEffect(() => {
     if (isOpen) {
+      console.log('AnalysisModal: Modal opened, resetting state and starting analysis');
       setAnalysis(null);
       setError(null);
       setCopied(false);
       startAnalysis();
     }
-  }, [isOpen, moduleTitle, userData, userId]);
+  }, [isOpen, moduleTitle, moduleId, userData, userId]);
 
   const startAnalysis = async () => {
     setLoading(true);
     setError(null);
 
     try {
-      console.log('Starting analysis for:', moduleTitle);
+      console.log('AnalysisModal: Starting analysis for module:', {
+        moduleTitle,
+        moduleId,
+        moduleType,
+        userId,
+        hasUserData: !!userData
+      });
       
       const analysisRequest = {
         moduleType,
         moduleName: moduleTitle,
+        moduleId, // Include module ID for precise prompt matching
         userData,
         userId
       };
 
       let result: AnalysisResult;
       
-      // Use real OpenAI if configured, otherwise use mock
-      if (OpenAIService.isConfigured()) {
-        result = await OpenAIService.analyzeUserData(analysisRequest);
-      } else {
-        console.log('OpenAI not configured, using mock analysis');
-        result = await OpenAIService.createMockAnalysis(analysisRequest);
+      // Always use real OpenAI with database prompts - no more mock/hardcoded data
+      const isConfigured = OpenAIService.isConfigured();
+      console.log('AnalysisModal: OpenAI configuration status:', isConfigured);
+      
+      if (!isConfigured) {
+        throw new Error('OpenAI API key is required. Please set REACT_APP_OPENAI_API_KEY in your environment variables.');
       }
+      
+      console.log('AnalysisModal: Using real OpenAI service with database prompts');
+      result = await OpenAIService.analyzeUserData(analysisRequest);
 
+      console.log('AnalysisModal: Analysis completed successfully:', {
+        resultId: result.id,
+        contentLength: result.content.length
+      });
       setAnalysis(result);
     } catch (err) {
       console.error('Analysis error:', err);

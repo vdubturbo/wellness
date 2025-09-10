@@ -1,6 +1,6 @@
 import React from 'react';
 import { ChevronRight } from 'lucide-react';
-import { Module } from '../types';
+import { Module } from '../lib/supabase';
 import { LuxuryCardBackground, CornerFlourish, OrganicShape } from './DecorativeElements';
 
 interface ModuleCardProps {
@@ -8,9 +8,10 @@ interface ModuleCardProps {
   onClick?: () => void;
   onAnalysis?: (module: Module) => void;
   variant?: 'default' | 'warm' | 'sage';
+  progress?: number; // Optional progress for backward compatibility
 }
 
-const ModuleCard: React.FC<ModuleCardProps> = ({ module, onClick, onAnalysis, variant = 'default' }) => {
+const ModuleCard: React.FC<ModuleCardProps> = ({ module, onClick, onAnalysis, variant = 'default', progress = 0 }) => {
   const getVariantStyles = () => {
     switch (variant) {
       case 'warm':
@@ -50,7 +51,7 @@ const ModuleCard: React.FC<ModuleCardProps> = ({ module, onClick, onAnalysis, va
       >
         <div className="relative z-10 p-2">
           {/* Corner flourish */}
-          {module.progress === 100 && (
+          {progress === 100 && (
             <CornerFlourish 
               className="top-2 right-2" 
               position="top-right" 
@@ -80,8 +81,8 @@ const ModuleCard: React.FC<ModuleCardProps> = ({ module, onClick, onAnalysis, va
             <div className="flex justify-between items-center">
               <span className="text-sm font-medium text-charcoal tracking-wide">Progress</span>
               <div className="flex items-center space-x-2">
-                <span className="text-lg font-serif font-bold text-emerald">{module.progress}%</span>
-                {module.progress === 100 && (
+                <span className="text-lg font-serif font-bold text-emerald">{progress}%</span>
+                {progress === 100 && (
                   <div className="w-6 h-6 rounded-full bg-emerald-gradient flex items-center justify-center">
                     <div className="w-2 h-2 bg-warm-white rounded-full"></div>
                   </div>
@@ -93,7 +94,7 @@ const ModuleCard: React.FC<ModuleCardProps> = ({ module, onClick, onAnalysis, va
               <div className="w-full bg-sage rounded-full h-3 overflow-hidden">
                 <div
                   className="bg-emerald-gradient h-3 rounded-full transition-all duration-500 ease-out relative"
-                  style={{ width: `${module.progress}%` }}
+                  style={{ width: `${progress}%` }}
                 >
                   <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white to-transparent opacity-30 animate-pulse"></div>
                 </div>

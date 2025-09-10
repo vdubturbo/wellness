@@ -128,9 +128,40 @@ export class PromptService {
   }
 
   /**
-   * Get prompt for a specific module/feature
+   * Get prompt for a specific module by module ID
+   */
+  static async getPromptForModule(moduleId: string): Promise<PromptTemplate | null> {
+    console.log(`PromptService: Searching for prompt with module_id: ${moduleId}`);
+    
+    const { data, error } = await supabase
+      .from('prompt_templates')
+      .select('*')
+      .eq('module_id', moduleId)
+      .eq('is_active', true)
+      .order('version', { ascending: false })
+      .limit(1)
+      .single();
+
+    if (error) {
+      if ((error as any).code === 'PGRST116') {
+        console.log(`PromptService: No prompt found for module_id: ${moduleId}`);
+        return null; // Not found
+      }
+      console.error('PromptService: Error fetching prompt for module:', error);
+      throw error;
+    }
+
+    console.log(`PromptService: Found prompt for module: ${data?.name} (version ${data?.version})`);
+    return data;
+  }
+
+  /**
+   * Get prompt for a specific module/feature (DEPRECATED - use getPromptForModule instead)
+   * Kept for backward compatibility
    */
   static async getPromptForFeature(featureName: string): Promise<PromptTemplate | null> {
+    console.log(`PromptService: [DEPRECATED] Searching for prompt with pattern: "%${featureName}%" - consider using getPromptForModule instead`);
+    
     const { data, error } = await supabase
       .from('prompt_templates')
       .select('*')
@@ -142,12 +173,14 @@ export class PromptService {
 
     if (error) {
       if ((error as any).code === 'PGRST116') {
+        console.log('PromptService: No prompt found for feature (PGRST116)');
         return null; // Not found
       }
-      console.error('Error fetching prompt for feature:', error);
+      console.error('PromptService: Error fetching prompt for feature:', error);
       throw error;
     }
 
+    console.log(`PromptService: Found prompt: ${data?.name || 'null'}`);
     return data;
   }
 
@@ -171,28 +204,11 @@ export class PromptService {
   }
 
   /**
-   * Create default prompts for the system
+   * Create default prompts for the system (general-purpose prompts only)
+   * Note: Module-specific prompts should be created via migration scripts to ensure proper module_id linking
    */
   static async createDefaultPrompts(createdBy: string): Promise<void> {
     const defaultPrompts = [
-      {
-        name: 'Dimensions of Life Analysis',
-        description: 'Analyzes user responses in the Dimensions of Life module and provides coaching insights',
-        category: 'dimensions' as const,
-        prompt_text: `You are an expert life coach analyzing a user's responses to their life dimensions assessment. 
-
-The user has provided their thoughts on different life dimensions including Work, Personal Growth, Financial Health, Circle (relationships), Health, and Presence.
-
-Please provide:
-1. Key insights about their current life balance
-2. Strengths they should leverage
-3. Areas that need attention
-4. Specific, actionable recommendations for improvement
-5. Encouraging words to motivate their journey
-
-Keep your response warm, supportive, and professionally insightful. Focus on empowerment and growth opportunities.`,
-        created_by: createdBy
-      },
       {
         name: 'Module Progress Analysis',
         description: 'Provides insights based on user progress through coaching modules',
@@ -230,9 +246,18 @@ Maintain a warm, professional tone that empowers and motivates the user toward p
 
     for (const prompt of defaultPrompts) {
       try {
-        await this.createPrompt(prompt);
+        // Check if prompt already exists to avoid duplicates
+        const existingPrompts = await this.searchPrompts(prompt.name);
+        const exists = existingPrompts.some(p => p.name === prompt.name && p.is_active);
+        
+        if (!exists) {
+          await this.createPrompt(prompt);
+          console.log(`PromptService: Created default prompt: ${prompt.name}`);
+        } else {
+          console.log(`PromptService: Default prompt already exists: ${prompt.name}`);
+        }
       } catch (error) {
-        console.error(`Failed to create default prompt: ${prompt.name}`, error);
+        console.error(`PromptService: Failed to create default prompt: ${prompt.name}`, error);
       }
     }
   }

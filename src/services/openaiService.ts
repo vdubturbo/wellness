@@ -3,6 +3,7 @@ import { PromptService } from './promptService';
 export interface AnalysisRequest {
   moduleType: 'dimensions' | 'modules' | 'general';
   moduleName: string;
+  moduleId?: string; // New: Direct module ID for precise prompt matching
   userData: any;
   userId: string;
 }
@@ -23,16 +24,51 @@ export class OpenAIService {
    * Analyze user data using OpenAI with appropriate prompt
    */
   static async analyzeUserData(request: AnalysisRequest): Promise<AnalysisResult> {
+    console.log('OpenAIService: ========== ANALYSIS REQUEST START ==========');
+    
     if (!this.API_KEY) {
+      console.error('OpenAIService: OpenAI API key is not configured');
       throw new Error('OpenAI API key is not configured. Please set REACT_APP_OPENAI_API_KEY in your environment variables.');
     }
+    
+    console.log('OpenAIService: API key configured ✓');
 
     try {
-      // Get the appropriate prompt for this module
-      const prompt = await this.getPromptForModule(request.moduleType, request.moduleName);
+      console.log('OpenAIService: Starting analysis for module:', {
+        moduleName: request.moduleName,
+        moduleId: request.moduleId,
+        moduleType: request.moduleType,
+        userId: request.userId,
+        hasUserData: !!request.userData
+      });
+
+      // Get the appropriate prompt for this module using ID-based matching
+      console.log('OpenAIService: ========== PROMPT SELECTION START ==========');
+      const prompt = await this.getPromptForModule(request);
+      console.log('OpenAIService: ========== PROMPT SELECTION END ==========');
       if (!prompt) {
-        throw new Error(`No prompt found for module: ${request.moduleName}`);
+        const errorMsg = request.moduleId 
+          ? `No prompt found for module ID: ${request.moduleId} (${request.moduleName})`
+          : `No prompt found for module: ${request.moduleName}`;
+        console.error('OpenAIService:', errorMsg);
+        throw new Error(errorMsg);
       }
+
+      console.log('OpenAIService: ========== PROMPT RETRIEVED ==========');
+      console.log('OpenAIService: Prompt Details:', {
+        id: prompt.id,
+        name: prompt.name,
+        category: prompt.category,
+        version: prompt.version,
+        moduleId: prompt.module_id,
+        textLength: prompt.prompt_text.length,
+        isModuleLinked: !!prompt.module_id,
+        expectedModuleId: request.moduleId
+      });
+      console.log('OpenAIService: Full Prompt Text:');
+      console.log('----------------------------------------');
+      console.log(prompt.prompt_text);
+      console.log('----------------------------------------');
 
       // Format user data into a readable context
       const userDataContext = this.formatUserDataContext(request);
@@ -40,10 +76,40 @@ export class OpenAIService {
       // Combine prompt with user data
       const fullPrompt = `${prompt.prompt_text}\n\n--- USER DATA ---\n${userDataContext}`;
 
-      console.log('Sending request to OpenAI:', {
+      console.log('OpenAIService: ========== FINAL PROMPT TO OPENAI ==========');
+      console.log('OpenAIService: Request Summary:', {
         module: request.moduleName,
-        promptLength: fullPrompt.length
+        moduleId: request.moduleId,
+        promptId: prompt.id,
+        promptName: prompt.name,
+        fullPromptLength: fullPrompt.length,
+        promptTextLength: prompt.prompt_text.length,
+        userDataLength: userDataContext.length
       });
+
+      console.log('OpenAIService: Complete Final Prompt:');
+      console.log('==========================================');
+      console.log('PROMPT PART 1 - Test Prompt:');
+      console.log(prompt.prompt_text);
+      console.log('');
+      console.log('PROMPT PART 2 - User Data Section:');
+      console.log(userDataContext);
+      console.log('==========================================');
+      
+      // Also log the user data breakdown for debugging
+      console.log('OpenAIService: DETAILED USER DATA BREAKDOWN:');
+      if (request.userData && request.userData.dimensions) {
+        console.log(`Number of dimensions: ${request.userData.dimensions.length}`);
+        request.userData.dimensions.forEach((dim: any, index: number) => {
+          console.log(`${index + 1}. ${dim.title}`);
+          console.log(`   Description: ${dim.description}`);
+          console.log(`   User Response: "${dim.text_field_2 || '[No response]'}"`);
+          console.log(`   Order: ${dim.order_position}`);
+          console.log('---');
+        });
+      } else {
+        console.log('No dimensions data found in userData');
+      }
 
       // Make OpenAI API request
       const response = await fetch(this.API_URL, {
@@ -91,9 +157,13 @@ export class OpenAIService {
       };
 
       // Log successful analysis
-      console.log('OpenAI analysis completed:', {
+      console.log('OpenAIService: Analysis completed successfully:', {
         module: request.moduleName,
-        responseLength: analysis.length
+        moduleId: request.moduleId,
+        promptId: prompt.id,
+        promptName: prompt.name,
+        responseLength: analysis.length,
+        resultId: result.id
       });
 
       return result;
@@ -105,22 +175,60 @@ export class OpenAIService {
   }
 
   /**
-   * Get appropriate prompt for module type and name
+   * Get appropriate prompt for module using new module-based approach
    */
-  private static async getPromptForModule(moduleType: string, moduleName: string) {
+  private static async getPromptForModule(request: AnalysisRequest) {
     try {
-      // Try to get a specific prompt for this module
-      let prompt = await PromptService.getPromptForFeature(moduleName);
-      
-      if (!prompt) {
-        // Fall back to category-based prompt
-        const prompts = await PromptService.getPromptsByCategory(moduleType as any);
-        prompt = prompts[0] || null;
+      console.log('OpenAIService: Getting prompt for module:', {
+        moduleName: request.moduleName,
+        moduleId: request.moduleId,
+        moduleType: request.moduleType
+      });
+
+      let prompt = null;
+
+      // Method 1: Try to get prompt by module ID (most precise)
+      if (request.moduleId) {
+        console.log(`OpenAIService: Attempting method 1 - direct module ID lookup: ${request.moduleId}`);
+        prompt = await PromptService.getPromptForModule(request.moduleId);
+        
+        if (prompt) {
+          console.log(`OpenAIService: Method 1 SUCCESS - Found prompt via module_id: "${prompt.name}" (ID: ${prompt.id})`);
+          return prompt;
+        } else {
+          console.log('OpenAIService: Method 1 FAILED - No prompt found for module_id');
+        }
       }
 
-      return prompt;
+      // Method 2: Try legacy feature-based matching (for backward compatibility)
+      console.log(`OpenAIService: Attempting method 2 - legacy feature name matching: "${request.moduleName}"`);
+      prompt = await PromptService.getPromptForFeature(request.moduleName);
+      
+      if (prompt) {
+        console.log(`OpenAIService: Method 2 SUCCESS - Found prompt via feature name: "${prompt.name}" (ID: ${prompt.id})`);
+        return prompt;
+      } else {
+        console.log('OpenAIService: Method 2 FAILED - No prompt found for feature name');
+      }
+
+      // Method 3: Fall back to category-based prompt selection
+      console.log(`OpenAIService: Attempting method 3 - category fallback: "${request.moduleType}"`);
+      const categoryPrompts = await PromptService.getPromptsByCategory(request.moduleType as any);
+      console.log(`OpenAIService: Found ${categoryPrompts.length} prompts in category "${request.moduleType}"`);
+      
+      if (categoryPrompts.length > 0) {
+        prompt = categoryPrompts[0];
+        console.log(`OpenAIService: Method 3 SUCCESS - Using category fallback: "${prompt.name}" (ID: ${prompt.id})`);
+        return prompt;
+      } else {
+        console.log('OpenAIService: Method 3 FAILED - No prompts found in category');
+      }
+
+      console.log('OpenAIService: All prompt lookup methods failed');
+      return null;
+
     } catch (error) {
-      console.error('Error fetching prompt:', error);
+      console.error('OpenAIService: Error in getPromptForModule:', error);
       return null;
     }
   }
@@ -204,50 +312,6 @@ export class OpenAIService {
     return context;
   }
 
-  /**
-   * Create a mock analysis for testing when OpenAI is not configured
-   */
-  static async createMockAnalysis(request: AnalysisRequest): Promise<AnalysisResult> {
-    // Simulate API delay
-    await new Promise(resolve => setTimeout(resolve, 2000));
-
-    const mockContent = `## Analysis for ${request.moduleName}
-
-Based on your responses and current progress, here are my insights:
-
-### Key Observations
-- You've shown thoughtful engagement with this assessment
-- Your priorities reflect a balanced approach to life dimensions
-- There are clear opportunities for growth and development
-
-### Strengths to Build Upon
-- Self-awareness in identifying what matters most to you
-- Willingness to reflect on different life areas
-- Clear understanding of your current situation
-
-### Areas for Growth
-- Consider focusing more attention on lower-priority dimensions
-- Look for connections between different life areas
-- Set specific, actionable goals for improvement
-
-### Recommended Next Steps
-1. Create specific action plans for your top 2-3 priority areas
-2. Schedule regular check-ins to assess progress
-3. Consider how improvements in one area might benefit others
-
-### Encouragement
-Your commitment to self-reflection and growth is commendable. Remember that lasting change happens gradually, and every small step forward is meaningful progress.
-
-*This analysis is generated based on your current responses and can evolve as you continue your journey.*`;
-
-    return {
-      id: Date.now().toString(),
-      content: mockContent,
-      created_at: new Date().toISOString(),
-      module_name: request.moduleName,
-      user_id: request.userId
-    };
-  }
 
   /**
    * Check if OpenAI is properly configured
