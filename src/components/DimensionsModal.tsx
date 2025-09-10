@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, GripVertical, Save, RotateCcw, Sparkles, LogIn } from 'lucide-react';
+import { X, GripVertical, Save, RotateCcw, Sparkles, LogIn, ChevronDown } from 'lucide-react';
 import AuthModal from './AuthModal';
 import {
   DndContext,
@@ -33,9 +33,26 @@ interface DimensionsModalProps {
 interface SortableDimensionCardProps {
   dimension: DimensionItem;
   index: number;
+  isExpanded: boolean;
+  onToggle: () => void;
+  onTextChange: (value: string) => void;
 }
 
-const SortableDimensionCard: React.FC<SortableDimensionCardProps> = ({ dimension, index }) => {
+// Function to get value text for each dimension
+const getValueText = (dimensionId: string): string => {
+  const valueTexts: Record<string, string> = {
+    'work': 'Professional growth, fulfillment, meaningful contributions, ability to be an impactful leader, robust professional connections network, Circle Of Influence-Your top 5 people',
+    'personal-growth': 'Emotional Intelligence Refinement (Acute Self Awareness, Emotional Resilience and Regulation), Being Present, Being A Good Communicator, Being Trustworthy, Self Confidence',
+    'financial-health': 'Financial security, freedom to live how you choose, stability, ability to provide for others',
+    'circle': 'Having a support network, feeling loved and having deep connections, feeling part of a community, giving back to a community or communities, doing good, social responsibility',
+    'health': 'Vitality, self-care, a balanced life, ability to manage stress successfully, living in balance with the environment',
+    'presence': 'Self-confidence, self-worth, living with intent, following your calling and living by your own merit'
+  };
+  
+  return valueTexts[dimensionId] || 'Explore the potential value this dimension can bring to your life.';
+};
+
+const SortableDimensionCard: React.FC<SortableDimensionCardProps> = ({ dimension, index, isExpanded, onToggle, onTextChange }) => {
   const {
     attributes,
     listeners,
@@ -71,7 +88,7 @@ const SortableDimensionCard: React.FC<SortableDimensionCardProps> = ({ dimension
             {...listeners}
             className="flex-shrink-0 mt-1 p-2 rounded-lg hover:bg-sage/20 cursor-grab active:cursor-grabbing transition-colors duration-200"
           >
-            <GripVertical className="h-5 w-5 text-soft-taupe" />
+            <GripVertical className="h-5 w-5 text-charcoal/60" />
           </div>
 
           {/* Order Number */}
@@ -81,12 +98,54 @@ const SortableDimensionCard: React.FC<SortableDimensionCardProps> = ({ dimension
 
           {/* Content */}
           <div className="flex-1 min-w-0">
-            <h3 className="text-lg font-serif font-bold text-charcoal mb-2 leading-tight">
-              {dimension.title}
-            </h3>
-            <p className="text-sm text-soft-taupe leading-relaxed font-light">
-              {dimension.description}
-            </p>
+            <div 
+              className="cursor-pointer"
+              onClick={onToggle}
+            >
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="text-lg font-serif font-bold text-charcoal leading-tight">
+                  {dimension.title}
+                </h3>
+                <ChevronDown 
+                  className={`h-5 w-5 text-charcoal/60 transition-transform duration-200 ${
+                    isExpanded ? 'rotate-180' : ''
+                  }`}
+                />
+              </div>
+              <p className="text-sm text-charcoal/70 leading-relaxed font-light">
+                {dimension.description}
+              </p>
+            </div>
+            
+            {/* Expanded Content */}
+            {isExpanded && (
+              <div className="mt-6 pt-6 border-t border-emerald/40 space-y-4">
+                <div>
+                  <label className="block text-sm font-semibold text-emerald mb-3">
+                    Value You Can Get From This:
+                  </label>
+                  <div className="mb-6 p-4 bg-sage/5 rounded-xl border-l-4 border-emerald/60">
+                    <p className="text-sm text-charcoal leading-relaxed font-light italic">
+                      {getValueText(dimension.id)}
+                    </p>
+                  </div>
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-semibold text-emerald mb-3">
+                    What's going well? What do you want to do differently?
+                  </label>
+                  <textarea
+                    value={dimension.text_field_2 || ''}
+                    onChange={(e) => onTextChange(e.target.value)}
+                    className="w-full p-4 border-2 border-emerald/50 rounded-xl focus:ring-2 focus:ring-emerald/30 focus:border-emerald transition-colors duration-200 resize-none bg-warm-white"
+                    rows={6}
+                    placeholder="Freewrite here and let your thinking flow..."
+                    onClick={(e) => e.stopPropagation()}
+                  />
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </LuxuryCardBackground>
@@ -103,6 +162,7 @@ const DimensionsModal: React.FC<DimensionsModalProps> = ({ isOpen, onClose }) =>
   const [error, setError] = useState<string | null>(null);
   const [hasChanges, setHasChanges] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
+  const [expandedTiles, setExpandedTiles] = useState<Set<string>>(new Set());
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -122,12 +182,18 @@ const DimensionsModal: React.FC<DimensionsModalProps> = ({ isOpen, onClose }) =>
     }
   }, [isOpen, user]);
 
-  // Check if dimensions have changed
+  // Check if dimensions have changed (order or text content)
   useEffect(() => {
-    const hasChanged = dimensions.some((dim, index) => 
+    const hasOrderChanged = dimensions.some((dim, index) => 
       dim.id !== originalDimensions[index]?.id
     );
-    setHasChanges(hasChanged);
+    const hasTextChanged = dimensions.some((dim) => {
+      const original = originalDimensions.find(orig => orig.id === dim.id);
+      return original && (
+        dim.text_field_2 !== original.text_field_2
+      );
+    });
+    setHasChanges(hasOrderChanged || hasTextChanged);
   }, [dimensions, originalDimensions]);
 
   const loadDimensions = async () => {
@@ -205,12 +271,44 @@ const DimensionsModal: React.FC<DimensionsModalProps> = ({ isOpen, onClose }) =>
     }
   };
 
-  const handleClose = () => {
-    if (hasChanges) {
-      const confirmClose = window.confirm(
-        'You have unsaved changes. Are you sure you want to close without saving?'
-      );
-      if (!confirmClose) return;
+  const handleToggleExpand = (dimensionId: string) => {
+    setExpandedTiles(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(dimensionId)) {
+        newSet.delete(dimensionId);
+      } else {
+        newSet.add(dimensionId);
+      }
+      return newSet;
+    });
+  };
+
+  const handleTextChange = (dimensionId: string, value: string) => {
+    setDimensions(prev => 
+      prev.map(dim => 
+        dim.id === dimensionId 
+          ? { ...dim, text_field_2: value }
+          : dim
+      )
+    );
+  };
+
+  const handleClose = async () => {
+    // Auto-save if there are changes
+    if (hasChanges && user) {
+      console.log('Auto-saving changes before closing...');
+      setSaving(true);
+      try {
+        await DimensionsService.saveUserDimensionOrder(user.id, dimensions);
+        setOriginalDimensions([...dimensions]);
+        setHasChanges(false);
+        console.log('Auto-save successful');
+      } catch (err) {
+        console.error('Auto-save failed:', err);
+        // Still close even if auto-save fails
+      } finally {
+        setSaving(false);
+      }
     }
     onClose();
   };
@@ -224,7 +322,7 @@ const DimensionsModal: React.FC<DimensionsModalProps> = ({ isOpen, onClose }) =>
       
       {/* Modal */}
       <div className="relative min-h-screen flex items-center justify-center p-4">
-        <div className="relative w-full max-w-2xl">
+        <div className="relative w-full max-w-4xl">
           <LuxuryCardBackground variant="default" className="rounded-3xl shadow-luxury-lg">
             <div className="p-8">
               {/* Header */}
@@ -238,7 +336,7 @@ const DimensionsModal: React.FC<DimensionsModalProps> = ({ isOpen, onClose }) =>
                       Dimensions of Life
                     </h2>
                   </div>
-                  <p className="text-soft-taupe font-light">
+                  <p className="text-charcoal/70 font-light">
                     Arrange these dimensions in order of importance to you right now
                   </p>
                 </div>
@@ -246,7 +344,7 @@ const DimensionsModal: React.FC<DimensionsModalProps> = ({ isOpen, onClose }) =>
                   onClick={handleClose}
                   className="p-2 rounded-full hover:bg-sage/20 transition-colors duration-200"
                 >
-                  <X className="h-6 w-6 text-soft-taupe" />
+                  <X className="h-6 w-6 text-charcoal/60" />
                 </button>
               </div>
 
@@ -263,7 +361,7 @@ const DimensionsModal: React.FC<DimensionsModalProps> = ({ isOpen, onClose }) =>
               {loading ? (
                 <div className="flex items-center justify-center py-12">
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald"></div>
-                  <span className="ml-3 text-soft-taupe">Loading your preferences...</span>
+                  <span className="ml-3 text-charcoal/70">Loading your preferences...</span>
                 </div>
               ) : (
                 <>
@@ -276,7 +374,7 @@ const DimensionsModal: React.FC<DimensionsModalProps> = ({ isOpen, onClose }) =>
                       <h3 className="text-xl font-serif font-bold text-charcoal mb-4">
                         Sign in to Save Your Preferences
                       </h3>
-                      <p className="text-soft-taupe mb-8 leading-relaxed">
+                      <p className="text-charcoal/70 mb-8 leading-relaxed">
                         Create an account or sign in to save your dimension preferences and track your progress over time.
                       </p>
                       <button
@@ -310,6 +408,9 @@ const DimensionsModal: React.FC<DimensionsModalProps> = ({ isOpen, onClose }) =>
                             key={dimension.id}
                             dimension={dimension}
                             index={index}
+                            isExpanded={expandedTiles.has(dimension.id)}
+                            onToggle={() => handleToggleExpand(dimension.id)}
+                            onTextChange={(value) => handleTextChange(dimension.id, value)}
                           />
                         ))}
                       </div>
@@ -317,11 +418,11 @@ const DimensionsModal: React.FC<DimensionsModalProps> = ({ isOpen, onClose }) =>
                   </DndContext>
 
                   {/* Action Buttons */}
-                  <div className="flex items-center justify-between pt-6 border-t border-sage/20">
+                  <div className="flex items-center justify-between pt-6 border-t border-emerald/30">
                     <button
                       onClick={handleReset}
                       disabled={loading}
-                      className="flex items-center space-x-2 px-4 py-2 text-soft-taupe hover:text-charcoal transition-colors duration-200 disabled:opacity-50"
+                      className="flex items-center space-x-2 px-4 py-2 text-charcoal/60 hover:text-charcoal transition-colors duration-200 disabled:opacity-50"
                     >
                       <RotateCcw className="h-4 w-4" />
                       <span>Reset to Default</span>
@@ -341,7 +442,7 @@ const DimensionsModal: React.FC<DimensionsModalProps> = ({ isOpen, onClose }) =>
                           flex items-center space-x-2 px-6 py-3 rounded-xl font-semibold transition-all duration-200
                           ${hasChanges && !saving
                             ? 'bg-emerald-gradient text-warm-white shadow-emerald hover:shadow-luxury-lg hover:-translate-y-0.5'
-                            : 'bg-sage/30 text-soft-taupe cursor-not-allowed'
+                            : 'bg-sage/30 text-charcoal/50 cursor-not-allowed'
                           }
                         `}
                       >

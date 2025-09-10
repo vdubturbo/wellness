@@ -48,17 +48,30 @@ export class DimensionsService {
         return dimensions;
       }
 
-      // Create a map of dimension preferences
-      const preferencesMap = new Map(
-        preferences.map((p: any) => [p.dimension_id, p.order_position])
+      // Create a map of dimension preferences including text fields
+      const preferencesMap = new Map<string, {
+        order_position: number;
+        text_field_1?: string;
+        text_field_2?: string;
+      }>(
+        preferences.map((p: any) => [p.dimension_id, {
+          order_position: p.order_position,
+          text_field_1: p.text_field_1,
+          text_field_2: p.text_field_2
+        }])
       );
 
-      // Sort dimensions according to user preferences
+      // Sort dimensions according to user preferences and include text fields
       return dimensions
-        .map(dimension => ({
-          ...dimension,
-          order_position: (preferencesMap.get(dimension.id) ?? dimension.order_position) as number
-        }))
+        .map(dimension => {
+          const userPref = preferencesMap.get(dimension.id);
+          return {
+            ...dimension,
+            order_position: (userPref?.order_position ?? dimension.order_position) as number,
+            text_field_1: userPref?.text_field_1,
+            text_field_2: userPref?.text_field_2
+          };
+        })
         .sort((a, b) => {
           const aPos = typeof a.order_position === 'number' ? a.order_position : 0;
           const bPos = typeof b.order_position === 'number' ? b.order_position : 0;
@@ -92,7 +105,9 @@ export class DimensionsService {
         orderedDimensions.map((dimension, index) => ({
           user_id: userId,
           dimension_id: dimension.id,
-          order_position: index + 1
+          order_position: index + 1,
+          text_field_1: dimension.text_field_1,
+          text_field_2: dimension.text_field_2
         }));
 
       const { error: insertError } = await supabase

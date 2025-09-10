@@ -20,7 +20,8 @@ const createMockClient = () => ({
       // Don't trigger any auth state changes for mock client
       // Just return a subscription that does nothing
       return { data: { subscription: { unsubscribe: () => {} } } };
-    }
+    },
+    getUser: () => Promise.resolve({ data: { user: null }, error: new Error('Supabase not configured') })
   },
   from: () => ({
     select: () => ({
@@ -61,19 +62,15 @@ if (!supabaseUrl || !supabaseAnonKey) {
     REACT_APP_SUPABASE_ANON_KEY: supabaseAnonKey ? '[HIDDEN]' : 'undefined'
   });
   
-  // For development, provide a warning but don't crash the app
   console.warn('Supabase environment variables are missing. Authentication will not work properly.');
   
-  // @ts-ignore
   supabaseClient = createMockClient();
 } else {
-  // Create a single instance with proper configuration
   supabaseClient = createClient(supabaseUrl, supabaseAnonKey, {
     auth: {
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: true,
-      // Add storage key to prevent multiple instances
       storageKey: 'forty-forty-living-auth'
     }
   });
@@ -90,6 +87,8 @@ export interface DimensionItem {
   title: string;
   description: string;
   order_position: number;
+  text_field_1?: string;
+  text_field_2?: string;
 }
 
 export interface UserDimensionPreference {
@@ -97,6 +96,8 @@ export interface UserDimensionPreference {
   user_id: string;
   dimension_id: string;
   order_position: number;
+  text_field_1?: string;
+  text_field_2?: string;
   created_at?: string;
   updated_at?: string;
 }

@@ -15,19 +15,16 @@ const ModuleCard: React.FC<ModuleCardProps> = ({ module, onClick, variant = 'def
       case 'warm':
         return {
           card: 'warm' as const,
-          accent: true,
           shadow: 'shadow-warm hover:shadow-luxury-lg'
         };
       case 'sage':
         return {
           card: 'sage' as const,
-          accent: false,
           shadow: 'shadow-luxury hover:shadow-luxury-lg'
         };
       default:
         return {
           card: 'default' as const,
-          accent: module.progress > 50,
           shadow: 'shadow-luxury hover:shadow-luxury-lg'
         };
     }
@@ -48,7 +45,6 @@ const ModuleCard: React.FC<ModuleCardProps> = ({ module, onClick, variant = 'def
       
       <LuxuryCardBackground 
         variant={styles.card}
-        hasAccent={styles.accent}
         className="rounded-3xl"
       >
         <div className="relative z-10 p-2">

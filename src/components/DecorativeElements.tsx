@@ -136,20 +136,16 @@ export const LuxuryCardBackground: React.FC<{
   children: React.ReactNode; 
   className?: string;
   variant?: 'default' | 'warm' | 'sage' | 'emerald';
-  hasAccent?: boolean;
-}> = ({ children, className = '', variant = 'default', hasAccent = false }) => {
+}> = ({ children, className = '', variant = 'default' }) => {
   const variants = {
     default: 'bg-warm-white',
     warm: 'bg-gradient-to-br from-cream to-warm-stone',
-    sage: 'bg-gradient-to-br from-sage/60 to-warm-beige/80',
+    sage: 'bg-gradient-to-br from-sage/30 to-warm-beige/60',
     emerald: 'bg-gradient-to-br from-emerald to-emerald'
   };
 
   return (
     <div className={`relative ${variants[variant]} ${className}`}>
-      {hasAccent && (
-        <div className="absolute left-0 top-0 bottom-0 w-1 bg-gold-gradient rounded-r-full"></div>
-      )}
       <div className="relative z-10">
         {children}
       </div>

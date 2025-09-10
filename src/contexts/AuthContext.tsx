@@ -28,6 +28,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
+  
+  console.log('AuthContext render - loading:', loading, 'user:', !!user);
 
   useEffect(() => {
     // Get initial session
@@ -36,13 +38,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         console.log('Getting initial session...');
         const { data: { session }, error } = await supabase.auth.getSession();
         console.log('Initial session result:', { session, error });
-        
+
         if (error) {
           console.error('Error getting session:', error);
+          setUser(null);
+          setProfile(null);
         } else if (session?.user) {
           console.log('Found existing user:', session.user.email);
           setUser(session.user);
-          await fetchProfile(session.user.id, session.user);
+          // Create profile from user metadata instead of fetching
+          const profile: Profile = {
+            id: session.user.id,
+            email: session.user.email || '',
+            full_name: session.user.user_metadata?.full_name || session.user.user_metadata?.name || '',
+            avatar_url: session.user.user_metadata?.avatar_url,
+            created_at: session.user.created_at,
+            updated_at: new Date().toISOString()
+          };
+          setProfile(profile);
         } else {
           console.log('No existing session found');
           setUser(null);
@@ -50,7 +63,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       } catch (error) {
         console.error('Error in getInitialSession:', error);
+        setUser(null);
+        setProfile(null);
       } finally {
+        console.log('Setting loading to false');
         setLoading(false);
       }
     };
@@ -62,23 +78,40 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       async (event: any, session: Session | null) => {
         console.log('Auth event:', event, 'Session:', session);
         console.log('User ID:', session?.user?.id);
+        console.log('Event type:', event);
         
-        if (session?.user) {
-          console.log('Setting user:', session.user.email);
-          setUser(session.user);
-          await fetchProfile(session.user.id, session.user);
-        } else {
-          console.log('No user, clearing state');
-          setUser(null);
-          setProfile(null);
+        try {
+          if (session?.user) {
+            console.log('Setting user:', session.user.email);
+            setUser(session.user);
+            // Create profile from user metadata instead of fetching
+            const profile: Profile = {
+              id: session.user.id,
+              email: session.user.email || '',
+              full_name: session.user.user_metadata?.full_name || session.user.user_metadata?.name || '',
+              avatar_url: session.user.user_metadata?.avatar_url,
+              created_at: session.user.created_at,
+              updated_at: new Date().toISOString()
+            };
+            setProfile(profile);
+          } else {
+            console.log('No user, clearing state');
+            setUser(null);
+            setProfile(null);
+          }
+        } catch (error) {
+          console.error('Error in auth state change handler:', error);
+        } finally {
+          // Always set loading to false after handling auth change
+          console.log('Auth state change complete, setting loading to false');
+          setLoading(false);
         }
-        
-        // Always set loading to false after handling auth change
-        setLoading(false);
       }
     );
 
-    return () => subscription.unsubscribe();
+    return () => {
+      subscription.unsubscribe();
+    };
   }, []);
 
   const fetchProfile = async (userId: string, user: User) => {
@@ -191,9 +224,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signOut = async () => {
     try {
+      console.log('Signing out user...');
       const { error } = await supabase.auth.signOut();
       if (error) {
         console.error('Error signing out:', error);
+      } else {
+        console.log('Sign out successful, auth state change should clear user');
       }
     } catch (error) {
       console.error('Error signing out:', error);

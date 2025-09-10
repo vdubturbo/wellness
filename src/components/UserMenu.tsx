@@ -95,6 +95,7 @@ const UserMenu: React.FC = () => {
   };
 
   if (loading) {
+    console.log('UserMenu: Loading state is true, showing loading indicator');
     return (
       <div className="w-8 h-8 rounded-full bg-sage animate-pulse"></div>
     );
