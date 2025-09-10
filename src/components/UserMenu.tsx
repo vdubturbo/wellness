@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { User, Settings, LogOut, ChevronDown } from 'lucide-react';
+import { User, Settings, LogOut, ChevronDown, Shield } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import AuthModal from './AuthModal';
 import { LuxuryCardBackground } from './DecorativeElements';
@@ -64,6 +64,11 @@ const UserMenu: React.FC = () => {
 
   const handleProfileClick = () => {
     navigate('/profile');
+    setIsOpen(false);
+  };
+
+  const handleAdminClick = () => {
+    navigate('/admin');
     setIsOpen(false);
   };
 
@@ -212,6 +217,14 @@ const UserMenu: React.FC = () => {
                 >
                   <Settings className="h-5 w-5 text-emerald" />
                   <span className="font-medium">Settings</span>
+                </button>
+                
+                <button
+                  onClick={handleAdminClick}
+                  className="w-full flex items-center space-x-3 px-3 py-2 text-left text-charcoal hover:bg-sage/20 rounded-xl transition-colors duration-200"
+                >
+                  <Shield className="h-5 w-5 text-emerald" />
+                  <span className="font-medium">Admin</span>
                 </button>
               </div>
 

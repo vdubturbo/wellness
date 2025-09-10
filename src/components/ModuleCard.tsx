@@ -98,6 +98,19 @@ const ModuleCard: React.FC<ModuleCardProps> = ({ module, onClick, variant = 'def
                 </div>
               </div>
             </div>
+            
+            {/* Analysis Button */}
+            <div className="mt-4 pt-4 border-t border-sage/20">
+              <button 
+                className="w-full py-2 px-4 bg-emerald text-warm-white text-sm font-medium rounded-lg hover:bg-emerald-600 transition-colors duration-200"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  console.log('Analysis clicked for:', module.title);
+                }}
+              >
+                Analysis
+              </button>
+            </div>
           </div>
         </div>
       </LuxuryCardBackground>

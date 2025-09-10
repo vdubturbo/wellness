@@ -109,6 +109,20 @@ export interface Profile {
   avatar_url?: string;
   created_at?: string;
   updated_at?: string;
+  is_admin?: boolean;
+}
+
+export interface PromptTemplate {
+  id: string;
+  name: string;
+  description: string;
+  category: 'modules' | 'dimensions' | 'analysis' | 'general';
+  prompt_text: string;
+  created_at: string;
+  updated_at: string;
+  created_by: string;
+  is_active?: boolean;
+  version?: number;
 }
 
 // Default dimensions data

@@ -8,6 +8,7 @@ import Curiosity from './pages/Curiosity';
 import Tools from './pages/Tools';
 import Library from './pages/Library';
 import Profile from './pages/Profile';
+import Admin from './pages/Admin';
 import './App.css';
 
 function App() {
@@ -24,6 +25,7 @@ function App() {
               <Route path="/tools" element={<Tools />} />
               <Route path="/library" element={<Library />} />
               <Route path="/profile" element={<Profile />} />
+              <Route path="/admin" element={<Admin />} />
             </Routes>
           </main>
         </div>
