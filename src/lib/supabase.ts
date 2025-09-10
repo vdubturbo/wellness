@@ -87,7 +87,6 @@ export interface DimensionItem {
   title: string;
   description: string;
   order_position: number;
-  text_field_1?: string;
   text_field_2?: string;
 }
 
@@ -96,7 +95,6 @@ export interface UserDimensionPreference {
   user_id: string;
   dimension_id: string;
   order_position: number;
-  text_field_1?: string;
   text_field_2?: string;
   created_at?: string;
   updated_at?: string;

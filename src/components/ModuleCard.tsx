@@ -6,10 +6,11 @@ import { LuxuryCardBackground, CornerFlourish, OrganicShape } from './Decorative
 interface ModuleCardProps {
   module: Module;
   onClick?: () => void;
+  onAnalysis?: (module: Module) => void;
   variant?: 'default' | 'warm' | 'sage';
 }
 
-const ModuleCard: React.FC<ModuleCardProps> = ({ module, onClick, variant = 'default' }) => {
+const ModuleCard: React.FC<ModuleCardProps> = ({ module, onClick, onAnalysis, variant = 'default' }) => {
   const getVariantStyles = () => {
     switch (variant) {
       case 'warm':
@@ -105,7 +106,11 @@ const ModuleCard: React.FC<ModuleCardProps> = ({ module, onClick, variant = 'def
                 className="w-full py-2 px-4 bg-emerald text-warm-white text-sm font-medium rounded-lg hover:bg-emerald-600 transition-colors duration-200"
                 onClick={(e) => {
                   e.stopPropagation();
-                  console.log('Analysis clicked for:', module.title);
+                  if (onAnalysis) {
+                    onAnalysis(module);
+                  } else {
+                    console.log('Analysis clicked for:', module.title);
+                  }
                 }}
               >
                 Analysis

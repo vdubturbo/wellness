@@ -17,12 +17,13 @@ create table dimensions (
   created_at timestamp with time zone default timezone('utc'::text, now()) not null
 );
 
--- Create user_dimension_preferences table (stores user's custom ordering)
+-- Create user_dimension_preferences table (stores user's custom ordering and text input)
 create table user_dimension_preferences (
   id uuid default gen_random_uuid() primary key,
   user_id uuid references profiles(id) on delete cascade not null,
   dimension_id text references dimensions(id) on delete cascade not null,
   order_position integer not null,
+  text_field_2 text,
   created_at timestamp with time zone default timezone('utc'::text, now()) not null,
   updated_at timestamp with time zone default timezone('utc'::text, now()) not null,
   unique(user_id, dimension_id)

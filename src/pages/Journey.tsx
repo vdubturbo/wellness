@@ -2,13 +2,27 @@ import React, { useState } from 'react';
 import { Filter } from 'lucide-react';
 import ModuleCard from '../components/ModuleCard';
 import DimensionsModal from '../components/DimensionsModal';
+import AnalysisModal from '../components/AnalysisModal';
 import { modules } from '../utils/mockData';
 import { Module } from '../types';
+import { useAuth } from '../contexts/AuthContext';
 
 const Journey: React.FC = () => {
+  const { user } = useAuth();
   const [filter, setFilter] = useState<string>('all');
   const [filteredModules, setFilteredModules] = useState<Module[]>(modules);
   const [isDimensionsModalOpen, setIsDimensionsModalOpen] = useState(false);
+  const [analysisModal, setAnalysisModal] = useState<{
+    isOpen: boolean;
+    module: Module | null;
+    moduleType: 'dimensions' | 'modules';
+    userData: any;
+  }>({
+    isOpen: false,
+    module: null,
+    moduleType: 'modules',
+    userData: null
+  });
 
   const categories = [
     { key: 'all', label: 'All Modules' },
@@ -36,6 +50,58 @@ const Journey: React.FC = () => {
     
     console.log('Opening module:', module.title);
     // In a real app, this would navigate to the module details
+  };
+
+  const handleAnalysis = (module: Module) => {
+    console.log('Starting analysis for:', module.title);
+    setAnalysisModal({
+      isOpen: true,
+      module: module,
+      moduleType: 'modules',
+      userData: getModuleUserData(module)
+    });
+  };
+
+  const handleDimensionsAnalysis = (dimensionsData: any) => {
+    console.log('Starting dimensions analysis with data:', dimensionsData);
+    // Create a mock module for dimensions analysis
+    const dimensionsModule: Module = {
+      id: 'dimensions-of-life',
+      title: 'Dimensions of Life',
+      description: 'Life balance and priority assessment',
+      category: 'self',
+      progress: 100
+    };
+    
+    setAnalysisModal({
+      isOpen: true,
+      module: dimensionsModule,
+      moduleType: 'dimensions',
+      userData: dimensionsData
+    });
+    
+    // Close the dimensions modal
+    setIsDimensionsModalOpen(false);
+  };
+
+  const closeAnalysisModal = () => {
+    setAnalysisModal({
+      isOpen: false,
+      module: null,
+      moduleType: 'modules',
+      userData: null
+    });
+  };
+
+  const getModuleUserData = (module: Module) => {
+    // For general modules, return basic module data
+    return {
+      progress: module.progress,
+      category: module.category,
+      description: module.description,
+      responses: [], // This would be populated from user's actual responses
+      notes: '' // This would be populated from user's notes
+    };
   };
 
   return (
@@ -94,6 +160,7 @@ const Journey: React.FC = () => {
                   key={module.id}
                   module={module}
                   onClick={() => handleModuleClick(module)}
+                  onAnalysis={() => handleAnalysis(module)}
                   variant={variant}
                 />
               );
@@ -112,7 +179,20 @@ const Journey: React.FC = () => {
       <DimensionsModal
         isOpen={isDimensionsModalOpen}
         onClose={() => setIsDimensionsModalOpen(false)}
+        onAnalysis={handleDimensionsAnalysis}
       />
+
+      {/* Analysis Modal */}
+      {analysisModal.module && (
+        <AnalysisModal
+          isOpen={analysisModal.isOpen}
+          onClose={closeAnalysisModal}
+          moduleTitle={analysisModal.module.title}
+          moduleType={analysisModal.moduleType}
+          userData={analysisModal.userData}
+          userId={user?.id || 'anonymous'}
+        />
+      )}
     </div>
   );
 };

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, GripVertical, Save, RotateCcw, Sparkles, LogIn, ChevronDown } from 'lucide-react';
+import { X, GripVertical, Save, RotateCcw, Sparkles, LogIn, ChevronDown, Brain } from 'lucide-react';
 import AuthModal from './AuthModal';
 import {
   DndContext,
@@ -28,6 +28,7 @@ import { LuxuryCardBackground, ElegantDivider } from './DecorativeElements';
 interface DimensionsModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onAnalysis?: (dimensionsData: any) => void;
 }
 
 interface SortableDimensionCardProps {
@@ -153,7 +154,7 @@ const SortableDimensionCard: React.FC<SortableDimensionCardProps> = ({ dimension
   );
 };
 
-const DimensionsModal: React.FC<DimensionsModalProps> = ({ isOpen, onClose }) => {
+const DimensionsModal: React.FC<DimensionsModalProps> = ({ isOpen, onClose, onAnalysis }) => {
   const { user } = useAuth();
   const [dimensions, setDimensions] = useState<DimensionItem[]>([]);
   const [originalDimensions, setOriginalDimensions] = useState<DimensionItem[]>([]);
@@ -428,36 +429,59 @@ const DimensionsModal: React.FC<DimensionsModalProps> = ({ isOpen, onClose }) =>
                       <span>Reset to Default</span>
                     </button>
 
-                    <div className="flex items-center space-x-3">
-                      <button
-                        onClick={handleClose}
-                        className="px-6 py-3 text-charcoal border border-sage/30 rounded-xl hover:bg-sage/10 transition-colors duration-200"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        onClick={handleSave}
-                        disabled={!hasChanges || saving}
-                        className={`
-                          flex items-center space-x-2 px-6 py-3 rounded-xl font-semibold transition-all duration-200
-                          ${hasChanges && !saving
-                            ? 'bg-emerald-gradient text-warm-white shadow-emerald hover:shadow-luxury-lg hover:-translate-y-0.5'
-                            : 'bg-sage/30 text-charcoal/50 cursor-not-allowed'
-                          }
-                        `}
-                      >
-                        {saving ? (
-                          <>
-                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current"></div>
-                            <span>Saving...</span>
-                          </>
-                        ) : (
-                          <>
-                            <Save className="h-4 w-4" />
-                            <span>Save Order</span>
-                          </>
-                        )}
-                      </button>
+                    <div className="flex items-center justify-between">
+                      {onAnalysis && user && dimensions.length > 0 && (
+                        <button
+                          onClick={() => {
+                            const analysisData = {
+                              dimensions: dimensions.map(d => ({
+                                id: d.id,
+                                title: d.title,
+                                description: d.description,
+                                text_field_2: d.text_field_2 || '',
+                                order_position: d.order_position
+                              }))
+                            };
+                            onAnalysis(analysisData);
+                          }}
+                          className="flex items-center space-x-2 px-6 py-3 bg-emerald/10 text-emerald border border-emerald/30 rounded-xl hover:bg-emerald/20 transition-all duration-200"
+                        >
+                          <Brain className="h-4 w-4" />
+                          <span>AI Analysis</span>
+                        </button>
+                      )}
+                      
+                      <div className="flex items-center space-x-3">
+                        <button
+                          onClick={handleClose}
+                          className="px-6 py-3 text-charcoal border border-sage/30 rounded-xl hover:bg-sage/10 transition-colors duration-200"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          onClick={handleSave}
+                          disabled={!hasChanges || saving}
+                          className={`
+                            flex items-center space-x-2 px-6 py-3 rounded-xl font-semibold transition-all duration-200
+                            ${hasChanges && !saving
+                              ? 'bg-emerald-gradient text-warm-white shadow-emerald hover:shadow-luxury-lg hover:-translate-y-0.5'
+                              : 'bg-sage/30 text-charcoal/50 cursor-not-allowed'
+                            }
+                          `}
+                        >
+                          {saving ? (
+                            <>
+                              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current"></div>
+                              <span>Saving...</span>
+                            </>
+                          ) : (
+                            <>
+                              <Save className="h-4 w-4" />
+                              <span>Save Order</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
                     </div>
                   </div>
                     </>
