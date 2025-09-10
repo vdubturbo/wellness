@@ -6,25 +6,62 @@ export class ProfileService {
    */
   static async getProfile(userId: string): Promise<Profile | null> {
     try {
+      console.log('ProfileService: Querying profiles table for user:', userId);
+      
       const { data, error } = await supabase
         .from('profiles')
         .select('*')
         .eq('id', userId)
         .single();
 
+      console.log('ProfileService: Query result:', { data, error });
+
       if (error) {
         if ((error as any).code === 'PGRST116') {
+          console.log('ProfileService: Profile not found (404)');
           return null; // Profile not found
         }
+        console.error('ProfileService: Query error:', error);
         throw error;
       }
 
+      console.log('ProfileService: Profile found:', data);
       return data;
     } catch (error) {
-      console.error('Error fetching profile:', error);
+      console.error('ProfileService: Error fetching profile:', error);
       throw error;
     }
   }
+
+  /**
+   * Create a new user profile
+   */
+  static async createProfile(userId: string, email: string, fullName?: string): Promise<Profile> {
+    try {
+      console.log('ProfileService: Creating profile for user:', userId);
+      
+      const { data, error } = await supabase
+        .from('profiles')
+        .insert({
+          id: userId,
+          email,
+          full_name: fullName,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      
+      console.log('ProfileService: Profile created:', data);
+      return data;
+    } catch (error) {
+      console.error('ProfileService: Error creating profile:', error);
+      throw error;
+    }
+  }
+
 
   /**
    * Update user profile

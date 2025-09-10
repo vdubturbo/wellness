@@ -141,7 +141,7 @@ export const LuxuryCardBackground: React.FC<{
   const variants = {
     default: 'bg-warm-white',
     warm: 'bg-gradient-to-br from-cream to-warm-stone',
-    sage: 'bg-gradient-to-br from-sage to-warm-beige',
+    sage: 'bg-gradient-to-br from-sage/60 to-warm-beige/80',
     emerald: 'bg-gradient-to-br from-emerald to-emerald'
   };
 

@@ -41,7 +41,7 @@ const Journey: React.FC = () => {
   return (
     <div className="min-h-screen bg-warm-white">
       {/* Header */}
-      <section className="bg-hero-gradient border-b border-sage/30 py-20">
+      <section className="bg-hero-gradient border-b border-sage/30 py-14">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center">
             <h1 className="text-5xl font-serif font-bold text-charcoal mb-6">
@@ -80,37 +80,6 @@ const Journey: React.FC = () => {
         </div>
       </section>
 
-      {/* Progress Overview */}
-      <section className="py-8 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-            <div className="text-center">
-              <div className="text-2xl font-bold text-emerald-500 mb-1">
-                {modules.filter(m => m.progress > 0).length}
-              </div>
-              <div className="text-sm text-stone-600">Modules Started</div>
-            </div>
-            <div className="text-center">
-              <div className="text-2xl font-bold text-emerald-500 mb-1">
-                {modules.filter(m => m.progress === 100).length}
-              </div>
-              <div className="text-sm text-stone-600">Completed</div>
-            </div>
-            <div className="text-center">
-              <div className="text-2xl font-bold text-emerald-500 mb-1">
-                {Math.round(modules.reduce((acc, m) => acc + m.progress, 0) / modules.length)}%
-              </div>
-              <div className="text-sm text-stone-600">Overall Progress</div>
-            </div>
-            <div className="text-center">
-              <div className="text-2xl font-bold text-emerald-500 mb-1">
-                {modules.length}
-              </div>
-              <div className="text-sm text-stone-600">Total Modules</div>
-            </div>
-          </div>
-        </div>
-      </section>
 
       {/* Modules Grid */}
       <section className="py-16">

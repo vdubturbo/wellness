@@ -1,15 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { User, Session } from '@supabase/supabase-js';
-import { supabase } from '../lib/supabase';
-
-interface Profile {
-  id: string;
-  email: string;
-  full_name?: string;
-  avatar_url?: string;
-  created_at?: string;
-  updated_at?: string;
-}
+import { supabase, Profile } from '../lib/supabase';
+import { ProfileService } from '../services/profileService';
 
 interface AuthContextType {
   user: User | null;
@@ -50,9 +42,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         } else if (session?.user) {
           console.log('Found existing user:', session.user.email);
           setUser(session.user);
-          createProfileFromUser(session.user);
+          await fetchProfile(session.user.id, session.user);
         } else {
           console.log('No existing session found');
+          setUser(null);
+          setProfile(null);
         }
       } catch (error) {
         console.error('Error in getInitialSession:', error);
@@ -72,12 +66,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (session?.user) {
           console.log('Setting user:', session.user.email);
           setUser(session.user);
-          createProfileFromUser(session.user);
+          await fetchProfile(session.user.id, session.user);
         } else {
           console.log('No user, clearing state');
           setUser(null);
           setProfile(null);
         }
+        
+        // Always set loading to false after handling auth change
         setLoading(false);
       }
     );
@@ -85,16 +81,55 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => subscription.unsubscribe();
   }, []);
 
-  const createProfileFromUser = (user: User) => {
-    const profile: Profile = {
-      id: user.id,
-      email: user.email || '',
-      full_name: user.user_metadata?.full_name || user.user_metadata?.name || '',
-      avatar_url: user.user_metadata?.avatar_url,
-      created_at: user.created_at,
-      updated_at: new Date().toISOString()
-    };
-    setProfile(profile);
+  const fetchProfile = async (userId: string, user: User) => {
+    try {
+      console.log('Fetching profile for user:', userId);
+      
+      const email = user.email || '';
+      const fullName = user.user_metadata?.full_name || user.user_metadata?.name || '';
+      
+      // Try to get existing profile first
+      const existingProfile = await ProfileService.getProfile(userId);
+      
+      if (existingProfile) {
+        console.log('Profile found:', existingProfile);
+        setProfile(existingProfile);
+      } else {
+        console.log('No profile found, creating one');
+        try {
+          const newProfile = await ProfileService.createProfile(userId, email, fullName);
+          console.log('Profile created:', newProfile);
+          setProfile(newProfile);
+        } catch (createError) {
+          console.error('Failed to create profile in database, using fallback:', createError);
+          // Fallback to basic profile from auth user data
+          const basicProfile: Profile = {
+            id: user.id,
+            email: email,
+            full_name: fullName,
+            avatar_url: user.user_metadata?.avatar_url,
+            created_at: user.created_at,
+            updated_at: new Date().toISOString()
+          };
+          console.log('Created fallback profile:', basicProfile);
+          setProfile(basicProfile);
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching profile:', error);
+      
+      // Fallback to basic profile from auth user data
+      const basicProfile: Profile = {
+        id: user.id,
+        email: user.email || '',
+        full_name: user.user_metadata?.full_name || user.user_metadata?.name || '',
+        avatar_url: user.user_metadata?.avatar_url,
+        created_at: user.created_at,
+        updated_at: new Date().toISOString()
+      };
+      console.log('Created fallback profile after error:', basicProfile);
+      setProfile(basicProfile);
+    }
   };
 
   const signIn = async (email: string, password: string) => {
