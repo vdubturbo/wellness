@@ -8,10 +8,11 @@ interface ModuleCardProps {
   onClick?: () => void;
   onAnalysis?: (module: Module) => void;
   variant?: 'default' | 'warm' | 'sage';
-  progress?: number; // Optional progress for backward compatibility
+  isCompleted?: boolean; // Whether this module is completed
+  isNextIncomplete?: boolean; // Whether this is the next incomplete module (should glow)
 }
 
-const ModuleCard: React.FC<ModuleCardProps> = ({ module, onClick, onAnalysis, variant = 'default', progress = 0 }) => {
+const ModuleCard: React.FC<ModuleCardProps> = ({ module, onClick, onAnalysis, variant = 'default', isCompleted = false, isNextIncomplete = false }) => {
   const getVariantStyles = () => {
     switch (variant) {
       case 'warm':
@@ -34,10 +35,15 @@ const ModuleCard: React.FC<ModuleCardProps> = ({ module, onClick, onAnalysis, va
 
   const styles = getVariantStyles();
 
+  // Add glow animation classes for next incomplete module
+  const glowClasses = isNextIncomplete 
+    ? 'ring-2 ring-emerald/30 shadow-emerald/20 animate-pulse' 
+    : '';
+
   return (
     <div
       onClick={onClick}
-      className={`relative rounded-3xl p-8 ${styles.shadow} hover:-translate-y-2 transition-all duration-300 cursor-pointer group overflow-hidden`}
+      className={`relative rounded-3xl p-8 ${styles.shadow} ${glowClasses} hover:-translate-y-2 transition-all duration-300 cursor-pointer group overflow-hidden`}
     >
       {/* Background decoration */}
       <OrganicShape 
@@ -51,7 +57,7 @@ const ModuleCard: React.FC<ModuleCardProps> = ({ module, onClick, onAnalysis, va
       >
         <div className="relative z-10 p-2">
           {/* Corner flourish */}
-          {progress === 100 && (
+          {isCompleted && (
             <CornerFlourish 
               className="top-2 right-2" 
               position="top-right" 
@@ -78,26 +84,25 @@ const ModuleCard: React.FC<ModuleCardProps> = ({ module, onClick, onAnalysis, va
           </p>
           
           <div className="space-y-3">
+            {/* Completion Status */}
             <div className="flex justify-between items-center">
-              <span className="text-sm font-medium text-charcoal tracking-wide">Progress</span>
+              <span className="text-sm font-medium text-charcoal tracking-wide">Status</span>
               <div className="flex items-center space-x-2">
-                <span className="text-lg font-serif font-bold text-emerald">{progress}%</span>
-                {progress === 100 && (
-                  <div className="w-6 h-6 rounded-full bg-emerald-gradient flex items-center justify-center">
-                    <div className="w-2 h-2 bg-warm-white rounded-full"></div>
+                {isCompleted ? (
+                  <div className="flex items-center space-x-2">
+                    <span className="text-sm font-medium text-emerald">Complete</span>
+                    <div className="w-6 h-6 rounded-full bg-emerald-gradient flex items-center justify-center">
+                      <div className="w-2 h-2 bg-warm-white rounded-full"></div>
+                    </div>
                   </div>
+                ) : isNextIncomplete ? (
+                  <div className="flex items-center space-x-2">
+                    <span className="text-sm font-medium text-emerald animate-pulse">Next Up</span>
+                    <div className="w-6 h-6 rounded-full bg-emerald/20 border-2 border-emerald/40 animate-pulse"></div>
+                  </div>
+                ) : (
+                  <span className="text-sm font-medium text-charcoal/60">Pending</span>
                 )}
-              </div>
-            </div>
-            
-            <div className="relative">
-              <div className="w-full bg-sage rounded-full h-3 overflow-hidden">
-                <div
-                  className="bg-emerald-gradient h-3 rounded-full transition-all duration-500 ease-out relative"
-                  style={{ width: `${progress}%` }}
-                >
-                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white to-transparent opacity-30 animate-pulse"></div>
-                </div>
               </div>
             </div>
             

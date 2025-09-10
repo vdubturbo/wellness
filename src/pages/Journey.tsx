@@ -288,6 +288,12 @@ const Journey: React.FC = () => {
                   const variants = ['default', 'warm', 'sage'];
                   const variant = variants[index % 3] as 'default' | 'warm' | 'sage';
                   
+                  // Determine completion status based on module order_position
+                  // For now, assume "Dimensions of Life" (order_position: 2) is completed
+                  // and the next module in sequence should glow
+                  const isCompleted = module.order_position <= 2; // Dimensions of Life and before
+                  const isNextIncomplete = module.order_position === 3; // Dimensions of Career is next
+                  
                   return (
                     <ModuleCard
                       key={module.id}
@@ -295,6 +301,8 @@ const Journey: React.FC = () => {
                       onClick={() => handleModuleClick(module)}
                       onAnalysis={() => handleAnalysis(module)}
                       variant={variant}
+                      isCompleted={isCompleted}
+                      isNextIncomplete={isNextIncomplete}
                     />
                   );
                 })}
