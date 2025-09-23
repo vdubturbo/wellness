@@ -2,11 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { Filter } from 'lucide-react';
 import ModuleCard from '../components/ModuleCard';
 import DimensionsModal from '../components/DimensionsModal';
+import YourWinsModal from '../components/YourWinsModal';
 import AnalysisModal from '../components/AnalysisModal';
 import { Module } from '../lib/supabase';
 import { ModulesService } from '../services/modulesService';
 import { useAuth } from '../contexts/AuthContext';
 import { DimensionsService } from '../services/dimensionsService';
+import { YourWinsService } from '../services/yourWinsService';
 
 const Journey: React.FC = () => {
   const { user } = useAuth();
@@ -16,10 +18,11 @@ const Journey: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isDimensionsModalOpen, setIsDimensionsModalOpen] = useState(false);
+  const [isYourWinsModalOpen, setIsYourWinsModalOpen] = useState(false);
   const [analysisModal, setAnalysisModal] = useState<{
     isOpen: boolean;
     module: Module | null;
-    moduleType: 'dimensions' | 'modules';
+    moduleType: 'dimensions' | 'modules' | 'wins';
     userData: any;
   }>({
     isOpen: false,
@@ -71,21 +74,28 @@ const Journey: React.FC = () => {
 
   const handleModuleClick = (module: Module) => {
     console.log(`Journey: Module clicked: ${module.title} (ID: ${module.id})`);
-    
+
     // Check if it's the "Dimensions of Life" module
     if (module.title === 'Dimensions of Life') {
       console.log('Journey: Opening Dimensions of Life modal');
       setIsDimensionsModalOpen(true);
       return;
     }
-    
+
+    // Check if it's the "Your Wins" module
+    if (module.title === 'Your Wins') {
+      console.log('Journey: Opening Your Wins modal');
+      setIsYourWinsModalOpen(true);
+      return;
+    }
+
     console.log('Journey: Module navigation not yet implemented for:', module.title);
     // In a real app, this would navigate to the module details
   };
 
   const handleAnalysis = async (module: Module) => {
     console.log(`Journey: Starting analysis for module: ${module.title} (ID: ${module.id})`);
-    
+
     // Special handling for Dimensions of Life module
     if (module.title === 'Dimensions of Life') {
       console.log('Journey: Processing Dimensions of Life analysis');
@@ -96,7 +106,7 @@ const Journey: React.FC = () => {
           dimensionCount: dimensionsData?.dimensions?.length || 0,
           hasData: !!dimensionsData
         });
-        
+
         setAnalysisModal({
           isOpen: true,
           module: module,
@@ -115,7 +125,37 @@ const Journey: React.FC = () => {
       }
       return;
     }
-    
+
+    // Special handling for Your Wins module
+    if (module.title === 'Your Wins') {
+      console.log('Journey: Processing Your Wins analysis');
+      try {
+        // Get the user's wins data
+        const winsData = await getWinsData();
+        console.log('Journey: Fetched wins data for analysis:', {
+          winCount: winsData?.wins?.length || 0,
+          hasData: !!winsData
+        });
+
+        setAnalysisModal({
+          isOpen: true,
+          module: module,
+          moduleType: 'wins',
+          userData: winsData
+        });
+      } catch (error) {
+        console.error('Journey: Failed to fetch wins data:', error);
+        // Fallback to generic module data
+        setAnalysisModal({
+          isOpen: true,
+          module: module,
+          moduleType: 'modules',
+          userData: getModuleUserData(module)
+        });
+      }
+      return;
+    }
+
     // For other modules, use generic module data
     console.log(`Journey: Using generic module data for: ${module.title}`);
     setAnalysisModal({
@@ -170,6 +210,50 @@ const Journey: React.FC = () => {
     setIsDimensionsModalOpen(false);
   };
 
+  const handleYourWinsAnalysis = async (winsData: any) => {
+    console.log('Journey: Starting Your Wins analysis with data:', winsData);
+
+    // Find the actual Your Wins module from database
+    let winsModule: Module | null = modules.find(m => m.title === 'Your Wins') || null;
+
+    // If not found in current modules, try to fetch it directly
+    if (!winsModule) {
+      console.log('Journey: Your Wins module not found in current list, fetching directly');
+      try {
+        winsModule = await ModulesService.getModuleByTitle('Your Wins');
+      } catch (error) {
+        console.error('Journey: Failed to fetch Your Wins module:', error);
+      }
+    }
+
+    // If still not found, create a fallback (shouldn't happen if database is properly set up)
+    if (!winsModule) {
+      console.warn('Journey: Creating fallback module for Your Wins');
+      winsModule = {
+        id: '01000000-0000-0000-0000-000000000005', // Use the expected ID from our migration
+        title: 'Your Wins',
+        description: 'Celebrate your achievements and build confidence',
+        category: 'self',
+        order_position: 5,
+        is_active: true,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      };
+    }
+
+    console.log(`Journey: Using module for wins analysis: ${winsModule.title} (ID: ${winsModule.id})`);
+
+    setAnalysisModal({
+      isOpen: true,
+      module: winsModule,
+      moduleType: 'wins',
+      userData: winsData
+    });
+
+    // Close the wins modal
+    setIsYourWinsModalOpen(false);
+  };
+
   const closeAnalysisModal = () => {
     setAnalysisModal({
       isOpen: false,
@@ -197,7 +281,7 @@ const Journey: React.FC = () => {
 
     // Fetch user's dimension preferences
     const userDimensions = await DimensionsService.getUserDimensions(user.id);
-    
+
     // Format the data for analysis
     return {
       dimensions: userDimensions.map((dimension, index) => ({
@@ -206,6 +290,23 @@ const Journey: React.FC = () => {
         description: dimension.description,
         text_field_2: dimension.text_field_2 || '',
         order_position: index + 1
+      }))
+    };
+  };
+
+  const getWinsData = async () => {
+    if (!user) {
+      throw new Error('User not authenticated');
+    }
+
+    // Fetch user's wins
+    const userWins = await YourWinsService.getUserWins(user.id);
+
+    // Format the data for analysis
+    return {
+      wins: userWins.filter(w => w.text.trim()).map((win) => ({
+        id: win.id,
+        text: win.text
       }))
     };
   };
@@ -323,6 +424,13 @@ const Journey: React.FC = () => {
         isOpen={isDimensionsModalOpen}
         onClose={() => setIsDimensionsModalOpen(false)}
         onAnalysis={handleDimensionsAnalysis}
+      />
+
+      {/* Your Wins Modal */}
+      <YourWinsModal
+        isOpen={isYourWinsModalOpen}
+        onClose={() => setIsYourWinsModalOpen(false)}
+        onAnalysis={handleYourWinsAnalysis}
       />
 
       {/* Analysis Modal */}

@@ -1,7 +1,7 @@
 import { PromptService } from './promptService';
 
 export interface AnalysisRequest {
-  moduleType: 'dimensions' | 'modules' | 'general';
+  moduleType: 'dimensions' | 'modules' | 'general' | 'wins';
   moduleName: string;
   moduleId?: string; // New: Direct module ID for precise prompt matching
   userData: any;
@@ -242,6 +242,8 @@ export class OpenAIService {
     switch (moduleType) {
       case 'dimensions':
         return this.formatDimensionsData(userData);
+      case 'wins':
+        return this.formatWinsData(userData);
       case 'modules':
         return this.formatModuleData(userData, moduleName);
       default:
@@ -277,6 +279,26 @@ export class OpenAIService {
       }
       context += '\n';
     });
+
+    return context;
+  }
+
+  /**
+   * Format wins data
+   */
+  private static formatWinsData(userData: any): string {
+    if (!userData || !Array.isArray(userData.wins)) {
+      return 'No wins data available.';
+    }
+
+    let context = 'YOUR WINS ASSESSMENT:\n\n';
+    context += 'User has documented the following achievements and wins:\n\n';
+
+    userData.wins.forEach((win: any, index: number) => {
+      context += `${index + 1}. ${win.text}\n`;
+    });
+
+    context += `\nTotal number of wins documented: ${userData.wins.length}\n`;
 
     return context;
   }

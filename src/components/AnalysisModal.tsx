@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { X, Brain, Download, Copy, CheckCircle } from 'lucide-react';
 import { LuxuryCardBackground } from './DecorativeElements';
 import { OpenAIService, AnalysisResult } from '../services/openaiService';
@@ -8,7 +8,7 @@ interface AnalysisModalProps {
   onClose: () => void;
   moduleTitle: string;
   moduleId?: string; // Add module ID for precise prompt matching
-  moduleType: 'dimensions' | 'modules' | 'general';
+  moduleType: 'dimensions' | 'modules' | 'general' | 'wins';
   userData: any;
   userId: string;
 }
@@ -27,18 +27,7 @@ const AnalysisModal: React.FC<AnalysisModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
-  // Reset state when modal opens
-  useEffect(() => {
-    if (isOpen) {
-      console.log('AnalysisModal: Modal opened, resetting state and starting analysis');
-      setAnalysis(null);
-      setError(null);
-      setCopied(false);
-      startAnalysis();
-    }
-  }, [isOpen, moduleTitle, moduleId, userData, userId]);
-
-  const startAnalysis = async () => {
+  const startAnalysis = useCallback(async () => {
     setLoading(true);
     setError(null);
 
@@ -50,7 +39,7 @@ const AnalysisModal: React.FC<AnalysisModalProps> = ({
         userId,
         hasUserData: !!userData
       });
-      
+
       const analysisRequest = {
         moduleType,
         moduleName: moduleTitle,
@@ -60,15 +49,15 @@ const AnalysisModal: React.FC<AnalysisModalProps> = ({
       };
 
       let result: AnalysisResult;
-      
+
       // Always use real OpenAI with database prompts - no more mock/hardcoded data
       const isConfigured = OpenAIService.isConfigured();
       console.log('AnalysisModal: OpenAI configuration status:', isConfigured);
-      
+
       if (!isConfigured) {
         throw new Error('OpenAI API key is required. Please set REACT_APP_OPENAI_API_KEY in your environment variables.');
       }
-      
+
       console.log('AnalysisModal: Using real OpenAI service with database prompts');
       result = await OpenAIService.analyzeUserData(analysisRequest);
 
@@ -83,7 +72,18 @@ const AnalysisModal: React.FC<AnalysisModalProps> = ({
     } finally {
       setLoading(false);
     }
-  };
+  }, [moduleTitle, moduleId, moduleType, userData, userId]);
+
+  // Reset state when modal opens
+  useEffect(() => {
+    if (isOpen) {
+      console.log('AnalysisModal: Modal opened, resetting state and starting analysis');
+      setAnalysis(null);
+      setError(null);
+      setCopied(false);
+      startAnalysis();
+    }
+  }, [isOpen, startAnalysis]);
 
   const handleCopy = async () => {
     if (!analysis) return;
