@@ -3,12 +3,23 @@ import { Filter } from 'lucide-react';
 import ModuleCard from '../components/ModuleCard';
 import DimensionsModal from '../components/DimensionsModal';
 import YourWinsModal from '../components/YourWinsModal';
+import SelfPerceptionModal from '../components/SelfPerceptionModal';
+import LeadershipStyleModal from '../components/LeadershipStyleModal';
+import ValuesStandardsModal from '../components/ValuesStandardsModal';
+import CircleInfluenceModal from '../components/CircleInfluenceModal';
+import TenRevealsModal from '../components/TenRevealsModal';
+import GoalsModal from '../components/GoalsModal';
+import NoteToSelfModal from '../components/NoteToSelfModal';
+import WorryListModal from '../components/WorryListModal';
+import EnergyModal from '../components/EnergyModal';
+import CareerDimensionsModal from '../components/CareerDimensionsModal';
 import AnalysisModal from '../components/AnalysisModal';
 import { Module } from '../lib/supabase';
 import { ModulesService } from '../services/modulesService';
 import { useAuth } from '../contexts/AuthContext';
 import { DimensionsService } from '../services/dimensionsService';
 import { YourWinsService } from '../services/yourWinsService';
+import { SelfPerceptionService } from '../services/selfPerceptionService';
 
 const Journey: React.FC = () => {
   const { user } = useAuth();
@@ -19,10 +30,20 @@ const Journey: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [isDimensionsModalOpen, setIsDimensionsModalOpen] = useState(false);
   const [isYourWinsModalOpen, setIsYourWinsModalOpen] = useState(false);
+  const [isSelfPerceptionModalOpen, setIsSelfPerceptionModalOpen] = useState(false);
+  const [isLeadershipStyleModalOpen, setIsLeadershipStyleModalOpen] = useState(false);
+  const [isValuesStandardsModalOpen, setIsValuesStandardsModalOpen] = useState(false);
+  const [isCircleInfluenceModalOpen, setIsCircleInfluenceModalOpen] = useState(false);
+  const [isTenRevealsModalOpen, setIsTenRevealsModalOpen] = useState(false);
+  const [isGoalsModalOpen, setIsGoalsModalOpen] = useState(false);
+  const [isNoteToSelfModalOpen, setIsNoteToSelfModalOpen] = useState(false);
+  const [isWorryListModalOpen, setIsWorryListModalOpen] = useState(false);
+  const [isEnergyModalOpen, setIsEnergyModalOpen] = useState(false);
+  const [isCareerDimensionsModalOpen, setIsCareerDimensionsModalOpen] = useState(false);
   const [analysisModal, setAnalysisModal] = useState<{
     isOpen: boolean;
     module: Module | null;
-    moduleType: 'dimensions' | 'modules' | 'wins';
+    moduleType: 'dimensions' | 'modules' | 'wins' | 'self-perception' | 'leadership' | 'values' | 'influence' | 'ten-reveals' | 'goals' | 'notes' | 'worry' | 'energy' | 'career';
     userData: any;
   }>({
     isOpen: false,
@@ -75,22 +96,28 @@ const Journey: React.FC = () => {
   const handleModuleClick = (module: Module) => {
     console.log(`Journey: Module clicked: ${module.title} (ID: ${module.id})`);
 
-    // Check if it's the "Dimensions of Life" module
-    if (module.title === 'Dimensions of Life') {
-      console.log('Journey: Opening Dimensions of Life modal');
-      setIsDimensionsModalOpen(true);
-      return;
-    }
+    const modalMap: Record<string, () => void> = {
+      'Dimensions of Life': () => setIsDimensionsModalOpen(true),
+      'Your Wins': () => setIsYourWinsModalOpen(true),
+      'Self-Perception': () => setIsSelfPerceptionModalOpen(true),
+      'Leadership Style': () => setIsLeadershipStyleModalOpen(true),
+      'Values & Standards': () => setIsValuesStandardsModalOpen(true),
+      'Circle of Influence': () => setIsCircleInfluenceModalOpen(true),
+      'Ten Reveals (Mirror Questions)': () => setIsTenRevealsModalOpen(true),
+      'Goals': () => setIsGoalsModalOpen(true),
+      'Note to Self': () => setIsNoteToSelfModalOpen(true),
+      'Worry List': () => setIsWorryListModalOpen(true),
+      'Energy Givers & Takers': () => setIsEnergyModalOpen(true),
+      'Dimensions of Career': () => setIsCareerDimensionsModalOpen(true),
+    };
 
-    // Check if it's the "Your Wins" module
-    if (module.title === 'Your Wins') {
-      console.log('Journey: Opening Your Wins modal');
-      setIsYourWinsModalOpen(true);
-      return;
+    const openModal = modalMap[module.title];
+    if (openModal) {
+      console.log(`Journey: Opening ${module.title} modal`);
+      openModal();
+    } else {
+      console.log('Journey: Module navigation not yet implemented for:', module.title);
     }
-
-    console.log('Journey: Module navigation not yet implemented for:', module.title);
-    // In a real app, this would navigate to the module details
   };
 
   const handleAnalysis = async (module: Module) => {
@@ -311,6 +338,40 @@ const Journey: React.FC = () => {
     };
   };
 
+  const createAnalysisHandler = (moduleTitle: string, moduleType: any, closeModal: () => void) => {
+    return async (data: any) => {
+      const module = modules.find(m => m.title === moduleTitle) || {
+        id: '01000000-0000-0000-0000-000000000000',
+        title: moduleTitle,
+        description: '',
+        category: 'self',
+        order_position: 0,
+        is_active: true,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      };
+
+      setAnalysisModal({
+        isOpen: true,
+        module,
+        moduleType,
+        userData: data
+      });
+      closeModal();
+    };
+  };
+
+  const handleSelfPerceptionAnalysis = createAnalysisHandler('Self-Perception', 'self-perception', () => setIsSelfPerceptionModalOpen(false));
+  const handleLeadershipStyleAnalysis = createAnalysisHandler('Leadership Style', 'leadership', () => setIsLeadershipStyleModalOpen(false));
+  const handleValuesStandardsAnalysis = createAnalysisHandler('Values & Standards', 'values', () => setIsValuesStandardsModalOpen(false));
+  const handleCircleInfluenceAnalysis = createAnalysisHandler('Circle of Influence', 'influence', () => setIsCircleInfluenceModalOpen(false));
+  const handleTenRevealsAnalysis = createAnalysisHandler('Ten Reveals (Mirror Questions)', 'ten-reveals', () => setIsTenRevealsModalOpen(false));
+  const handleGoalsAnalysis = createAnalysisHandler('Goals', 'goals', () => setIsGoalsModalOpen(false));
+  const handleNoteToSelfAnalysis = createAnalysisHandler('Note to Self', 'notes', () => setIsNoteToSelfModalOpen(false));
+  const handleWorryListAnalysis = createAnalysisHandler('Worry List', 'worry', () => setIsWorryListModalOpen(false));
+  const handleEnergyAnalysis = createAnalysisHandler('Energy Givers & Takers', 'energy', () => setIsEnergyModalOpen(false));
+  const handleCareerDimensionsAnalysis = createAnalysisHandler('Dimensions of Career', 'career', () => setIsCareerDimensionsModalOpen(false));
+
   return (
     <div className="min-h-screen bg-warm-white">
       {/* Header */}
@@ -431,6 +492,76 @@ const Journey: React.FC = () => {
         isOpen={isYourWinsModalOpen}
         onClose={() => setIsYourWinsModalOpen(false)}
         onAnalysis={handleYourWinsAnalysis}
+      />
+
+      {/* Self-Perception Modal */}
+      <SelfPerceptionModal
+        isOpen={isSelfPerceptionModalOpen}
+        onClose={() => setIsSelfPerceptionModalOpen(false)}
+        onAnalysis={handleSelfPerceptionAnalysis}
+      />
+
+      {/* Leadership Style Modal */}
+      <LeadershipStyleModal
+        isOpen={isLeadershipStyleModalOpen}
+        onClose={() => setIsLeadershipStyleModalOpen(false)}
+        onAnalysis={handleLeadershipStyleAnalysis}
+      />
+
+      {/* Values & Standards Modal */}
+      <ValuesStandardsModal
+        isOpen={isValuesStandardsModalOpen}
+        onClose={() => setIsValuesStandardsModalOpen(false)}
+        onAnalysis={handleValuesStandardsAnalysis}
+      />
+
+      {/* Circle of Influence Modal */}
+      <CircleInfluenceModal
+        isOpen={isCircleInfluenceModalOpen}
+        onClose={() => setIsCircleInfluenceModalOpen(false)}
+        onAnalysis={handleCircleInfluenceAnalysis}
+      />
+
+      {/* Ten Reveals Modal */}
+      <TenRevealsModal
+        isOpen={isTenRevealsModalOpen}
+        onClose={() => setIsTenRevealsModalOpen(false)}
+        onAnalysis={handleTenRevealsAnalysis}
+      />
+
+      {/* Goals Modal */}
+      <GoalsModal
+        isOpen={isGoalsModalOpen}
+        onClose={() => setIsGoalsModalOpen(false)}
+        onAnalysis={handleGoalsAnalysis}
+      />
+
+      {/* Note to Self Modal */}
+      <NoteToSelfModal
+        isOpen={isNoteToSelfModalOpen}
+        onClose={() => setIsNoteToSelfModalOpen(false)}
+        onAnalysis={handleNoteToSelfAnalysis}
+      />
+
+      {/* Worry List Modal */}
+      <WorryListModal
+        isOpen={isWorryListModalOpen}
+        onClose={() => setIsWorryListModalOpen(false)}
+        onAnalysis={handleWorryListAnalysis}
+      />
+
+      {/* Energy Givers & Takers Modal */}
+      <EnergyModal
+        isOpen={isEnergyModalOpen}
+        onClose={() => setIsEnergyModalOpen(false)}
+        onAnalysis={handleEnergyAnalysis}
+      />
+
+      {/* Dimensions of Career Modal */}
+      <CareerDimensionsModal
+        isOpen={isCareerDimensionsModalOpen}
+        onClose={() => setIsCareerDimensionsModalOpen(false)}
+        onAnalysis={handleCareerDimensionsAnalysis}
       />
 
       {/* Analysis Modal */}

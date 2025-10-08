@@ -8,7 +8,7 @@ interface AnalysisModalProps {
   onClose: () => void;
   moduleTitle: string;
   moduleId?: string; // Add module ID for precise prompt matching
-  moduleType: 'dimensions' | 'modules' | 'general' | 'wins';
+  moduleType: 'dimensions' | 'modules' | 'general' | 'wins' | 'self-perception' | 'leadership' | 'values' | 'influence' | 'ten-reveals' | 'goals' | 'notes' | 'worry' | 'energy' | 'career';
   userData: any;
   userId: string;
 }

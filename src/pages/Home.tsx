@@ -62,22 +62,16 @@ const Home: React.FC = () => {
               </button>
             </div>
 
-            {/* Scroll indicator */}
-            <div className="absolute bottom-12 left-1/2 transform -translate-x-1/2 animate-gentle-bounce">
-              <div className="w-6 h-10 border-2 border-warm-beige rounded-full flex justify-center">
-                <div className="w-1 h-3 bg-emerald rounded-full mt-2 animate-pulse"></div>
-              </div>
-            </div>
           </div>
         </section>
       </SectionBackground>
 
       {/* Quick Access Tiles */}
       <SectionBackground>
-        <section className="py-24 relative">
+        <section className="py-12 relative">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             {/* Section header */}
-            <div className="text-center mb-16 animate-fade-in">
+            <div className="text-center mb-12 animate-fade-in">
               <h2 className="text-4xl font-serif font-bold text-charcoal mb-6">
                 Daily Wisdom & Inspiration
               </h2>

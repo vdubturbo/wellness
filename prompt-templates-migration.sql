@@ -139,3 +139,4 @@ SELECT
     'prompt_templates' as table_name, 
     COUNT(*) as row_count 
 FROM prompt_templates;
+

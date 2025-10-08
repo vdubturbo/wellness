@@ -1,7 +1,7 @@
 import { PromptService } from './promptService';
 
 export interface AnalysisRequest {
-  moduleType: 'dimensions' | 'modules' | 'general' | 'wins';
+  moduleType: 'dimensions' | 'modules' | 'general' | 'wins' | 'self-perception' | 'leadership' | 'values' | 'influence' | 'ten-reveals' | 'goals' | 'notes' | 'worry' | 'energy' | 'career';
   moduleName: string;
   moduleId?: string; // New: Direct module ID for precise prompt matching
   userData: any;

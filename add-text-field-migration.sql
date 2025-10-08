@@ -8,3 +8,4 @@ ADD COLUMN text_field_2 text;
 -- Add a comment to document the column
 COMMENT ON COLUMN user_dimension_preferences.text_field_2 IS 'User input text for this dimension preference';
 
+

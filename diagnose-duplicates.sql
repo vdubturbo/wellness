@@ -32,3 +32,4 @@ ORDER BY user_id, dimension_id;
 SELECT 'Total dimensions:' as info, COUNT(*) as count FROM dimensions;
 SELECT 'Total user preferences:' as info, COUNT(*) as count FROM user_dimension_preferences;
 
+
